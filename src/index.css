@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Pengaturan Cetak Struk Thermal (58mm / 80mm) dan Laporan PDF */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .print-area,
+  .print-area * {
+    visibility: visible;
+  }
+  .print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: #ffffff !important;
+    color: #000000 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  .print-area.thermal-58 {
+    width: 58mm !important;
+    max-width: 58mm !important;
+    font-size: 11px !important;
+    padding: 4mm !important;
+  }
+  .print-area.thermal-80 {
+    width: 80mm !important;
+    max-width: 80mm !important;
+    font-size: 12px !important;
+    padding: 5mm !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

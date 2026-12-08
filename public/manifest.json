@@ -1,0 +1,19 @@
+{
+  "name": "KasirHPP Pro - POS & Kalkulator HPP",
+  "short_name": "KasirHPP",
+  "description": "Aplikasi Kasir POS dan Kalkulator HPP berbasis resep dengan sinkronisasi real-time dan mode offline.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f8fafc",
+  "theme_color": "#059669",
+  "lang": "id",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
