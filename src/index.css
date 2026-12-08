@@ -2,9 +2,61 @@
 @tailwind components;
 @tailwind utilities;
 
+:root,
+[data-accent='emerald'] {
+  --acc-50: #ecfdf5;
+  --acc-100: #d1fae5;
+  --acc-500: #10b981;
+  --acc-600: #059669;
+  --acc-700: #047857;
+}
+
+[data-accent='blue'] {
+  --acc-50: #eff6ff;
+  --acc-100: #dbeafe;
+  --acc-500: #3b82f6;
+  --acc-600: #2563eb;
+  --acc-700: #1d4ed8;
+}
+
+[data-accent='indigo'] {
+  --acc-50: #eef2ff;
+  --acc-100: #e0e7ff;
+  --acc-500: #6366f1;
+  --acc-600: #4f46e5;
+  --acc-700: #4338ca;
+}
+
+[data-accent='amber'] {
+  --acc-50: #fffbeb;
+  --acc-100: #fef3c7;
+  --acc-500: #f59e0b;
+  --acc-600: #d97706;
+  --acc-700: #b45309;
+}
+
+[data-accent='rose'] {
+  --acc-50: #fff1f2;
+  --acc-100: #ffe4e6;
+  --acc-500: #f43f5e;
+  --acc-600: #e11d48;
+  --acc-700: #be123c;
+}
+
+/* Override dinamis warna aksen tema pilihan pengguna */
+.bg-emerald-600 { background-color: var(--acc-600) !important; }
+.hover\:bg-emerald-700:hover { background-color: var(--acc-700) !important; }
+.bg-emerald-50 { background-color: var(--acc-50) !important; }
+.bg-emerald-100 { background-color: var(--acc-100) !important; }
+.text-emerald-600 { color: var(--acc-600) !important; }
+.text-emerald-700 { color: var(--acc-700) !important; }
+.border-emerald-500 { border-color: var(--acc-500) !important; }
+.border-emerald-600 { border-color: var(--acc-600) !important; }
+.hover\:border-emerald-500:hover { border-color: var(--acc-500) !important; }
+
 @layer base {
   body {
-    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
 }

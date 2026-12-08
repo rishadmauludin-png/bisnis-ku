@@ -41,7 +41,7 @@ export const DEMO_INGREDIENTS = [
 
 export const DEMO_PRODUCTS = [
   {
-    id: 'prod-1', name: 'Nasi Ayam Geprek Sambal Bawang', category: 'Makanan Berat',
+    id: 'prod-1', name: 'Nasi Ayam Geprek Sambal Bawang', category: 'Makanan Berat', imageUrl: '/images/ayam-geprek.jpg',
     sellPrice: 22000, overheadCost: 1200, icon: '🍗', isActive: true,
     recipe: [
       { ingredientId: 'ing-1', qty: 120 }, { ingredientId: 'ing-2', qty: 150 },
@@ -50,7 +50,7 @@ export const DEMO_PRODUCTS = [
     ]
   },
   {
-    id: 'prod-2', name: 'Ayam Crispy Tanpa Nasi', category: 'Makanan Berat',
+    id: 'prod-2', name: 'Ayam Crispy Tanpa Nasi', category: 'Makanan Berat', imageUrl: '/images/ayam-crispy.jpg',
     sellPrice: 16000, overheadCost: 1000, icon: '🍖', isActive: true,
     recipe: [
       { ingredientId: 'ing-1', qty: 130 }, { ingredientId: 'ing-3', qty: 40 },
@@ -58,7 +58,7 @@ export const DEMO_PRODUCTS = [
     ]
   },
   {
-    id: 'prod-3', name: 'Es Kopi Susu Gula Aren', category: 'Minuman',
+    id: 'prod-3', name: 'Es Kopi Susu Gula Aren', category: 'Minuman', imageUrl: '/images/kopi-aren.jpg',
     sellPrice: 18000, overheadCost: 800, icon: '🧋', isActive: true,
     recipe: [
       { ingredientId: 'ing-6', qty: 18 }, { ingredientId: 'ing-7', qty: 140 },
@@ -66,7 +66,7 @@ export const DEMO_PRODUCTS = [
     ]
   },
   {
-    id: 'prod-4', name: 'Americano Dingin', category: 'Minuman',
+    id: 'prod-4', name: 'Americano Dingin', category: 'Minuman', imageUrl: '/images/americano.jpg',
     sellPrice: 15000, overheadCost: 600, icon: '☕', isActive: true,
     recipe: [{ ingredientId: 'ing-6', qty: 18 }, { ingredientId: 'ing-10', qty: 1 }]
   }

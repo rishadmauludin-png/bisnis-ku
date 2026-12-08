@@ -41,28 +41,37 @@ export default function EMenuCustomerView({ tableInfo, onBackToAdmin }) {
 
   return (
     <div className="min-h-screen bg-slate-50 pb-24">
-      <header className="bg-emerald-600 text-white px-4 py-4 sticky top-0 z-20 shadow-sm flex items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <Store className="w-6 h-6" />
+      <div className="relative h-44 text-white flex flex-col justify-between p-4">
+        <img src="/images/hero-cafe.jpg" alt="Store" className="absolute inset-0 w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-900/50 to-slate-950/40" />
+        <div className="relative z-10 flex items-center justify-between">
+          <span className="px-3 py-1 bg-emerald-500/90 rounded-full text-xs font-bold">
+            {tableInfo?.name || 'Pesan Mandiri'}
+          </span>
+          {onBackToAdmin && (
+            <button onClick={onBackToAdmin} className="text-xs bg-white/20 backdrop-blur px-3 py-1.5 rounded-xl flex items-center gap-1 font-semibold">
+              <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke POS
+            </button>
+          )}
+        </div>
+        <div className="relative z-10 flex items-center gap-2.5">
+          <div className="w-10 h-10 rounded-xl bg-white/15 backdrop-blur flex items-center justify-center">
+            <Store className="w-5 h-5" />
+          </div>
           <div>
-            <h1 className="font-bold text-base">{storeSettings.storeName}</h1>
-            <p className="text-xs text-emerald-100">E-Menu Digital • {tableInfo?.name || 'Pesan Mandiri'}</p>
+            <h1 className="font-extrabold text-lg">{storeSettings.storeName}</h1>
+            <p className="text-xs text-slate-200">{storeSettings.address}</p>
           </div>
         </div>
-        {onBackToAdmin && (
-          <button onClick={onBackToAdmin} className="text-xs bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg flex items-center gap-1 font-semibold">
-            <ArrowLeft className="w-3.5 h-3.5" /> Kembali ke POS
-          </button>
-        )}
-      </header>
+      </div>
 
       <div className="max-w-xl mx-auto p-4 space-y-4">
         {submitted ? (
-          <div className="bg-white rounded-2xl border border-emerald-200 p-6 text-center space-y-3 shadow-sm">
+          <div className="bg-white rounded-3xl border border-emerald-200 p-6 text-center space-y-3 shadow-sm">
             <CheckCircle2 className="w-12 h-12 text-emerald-600 mx-auto" />
             <h2 className="font-bold text-lg text-slate-900">Pesanan Terkirim ke Dapur!</h2>
             <p className="text-sm text-slate-600">
-              Mohon tunggu sebentar, pesanan Anda sedang disiapkan. Pembayaran dapat dilakukan di kasir.
+              Mohon tunggu sebentar, pesanan Anda sedang disiapkan. Pembayaran dilakukan di kasir.
             </p>
             <button onClick={() => setSubmitted(false)} className="px-5 py-2.5 bg-emerald-600 text-white font-semibold rounded-xl text-sm">
               Pesan Menu Lagi
@@ -74,25 +83,29 @@ export default function EMenuCustomerView({ tableInfo, onBackToAdmin }) {
               {activeProducts.map((p) => {
                 const inC = cart.find((c) => c.productId === p.id);
                 return (
-                  <div key={p.id} className="bg-white p-4 rounded-2xl border border-slate-200 flex items-center justify-between gap-3 shadow-sm">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="text-3xl">{p.icon || '🍽️'}</span>
+                  <div key={p.id} className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm flex flex-col">
+                    {p.imageUrl ? (
+                      <img src={p.imageUrl} alt={p.name} className="w-full h-32 object-cover" />
+                    ) : (
+                      <div className="w-full h-28 bg-slate-100 flex items-center justify-center text-4xl">{p.icon || '🍽️'}</div>
+                    )}
+                    <div className="p-3.5 flex items-center justify-between gap-2 flex-1">
                       <div className="min-w-0">
                         <p className="font-bold text-sm text-slate-900 truncate">{p.name}</p>
-                        <p className="text-xs font-semibold text-emerald-700">{formatRupiah(p.sellPrice)}</p>
+                        <p className="text-xs font-bold text-emerald-700 mt-0.5">{formatRupiah(p.sellPrice)}</p>
                       </div>
+                      {inC ? (
+                        <div className="flex items-center gap-1.5">
+                          <button onClick={() => updateQty(p.id, -1)} className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center"><Minus className="w-3.5 h-3.5" /></button>
+                          <span className="font-bold text-sm w-5 text-center">{inC.qty}</span>
+                          <button onClick={() => updateQty(p.id, 1)} className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center"><Plus className="w-3.5 h-3.5" /></button>
+                        </div>
+                      ) : (
+                        <button onClick={() => addItem(p)} className="px-3 py-1.5 bg-emerald-600 text-white font-bold text-xs rounded-xl">
+                          + Pesan
+                        </button>
+                      )}
                     </div>
-                    {inC ? (
-                      <div className="flex items-center gap-1.5">
-                        <button onClick={() => updateQty(p.id, -1)} className="w-7 h-7 rounded-lg bg-slate-100 flex items-center justify-center"><Minus className="w-3.5 h-3.5" /></button>
-                        <span className="font-bold text-sm w-5 text-center">{inC.qty}</span>
-                        <button onClick={() => updateQty(p.id, 1)} className="w-7 h-7 rounded-lg bg-emerald-600 text-white flex items-center justify-center"><Plus className="w-3.5 h-3.5" /></button>
-                      </div>
-                    ) : (
-                      <button onClick={() => addItem(p)} className="px-3 py-1.5 bg-emerald-50 text-emerald-700 font-bold text-xs rounded-xl">
-                        + Pesan
-                      </button>
-                    )}
                   </div>
                 );
               })}

@@ -348,24 +348,30 @@ export default function PosView({ preloadedOrder, clearPreloadedOrder }) {
               const inCart = cart.find((c) => c.productId === prod.id);
               const effectivePrice = getEffectivePrice(prod);
               return (
-                <button key={prod.id} type="button" disabled={isOutOfStock} onClick={() => addToCart(prod)} className={`text-left p-4 rounded-2xl border transition flex flex-col justify-between min-h-[140px] ${isOutOfStock ? 'bg-slate-100 opacity-60 cursor-not-allowed' : 'bg-white border-slate-200 hover:border-emerald-500 hover:shadow-md'}`}>
-                  <div>
-                    <div className="flex items-start justify-between gap-2 mb-2">
-                      <span className="text-3xl">{prod.icon || '🍽️'}</span>
-                      <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${isOutOfStock ? 'bg-red-100 text-red-700' : maxPortions <= 5 ? 'bg-amber-100 text-amber-700' : 'bg-emerald-50 text-emerald-700'}`}>
-                        {isOutOfStock ? 'Stok Habis' : `Sisa ${maxPortions} porsi`}
+                <button key={prod.id} type="button" disabled={isOutOfStock} onClick={() => addToCart(prod)} className={`group text-left rounded-2xl border overflow-hidden transition flex flex-col justify-between ${isOutOfStock ? 'bg-slate-100 opacity-60 cursor-not-allowed' : 'bg-white border-slate-200/80 hover:border-emerald-500 hover:shadow-lg'}`}>
+                  <div className="relative w-full aspect-[4/3] bg-slate-100 overflow-hidden">
+                    {prod.imageUrl ? (
+                      <img src={prod.imageUrl} alt={prod.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-4xl">{prod.icon || '🍽️'}</div>
+                    )}
+                    <span className={`absolute top-2 right-2 text-[10px] font-bold px-2 py-0.5 rounded-full shadow-sm backdrop-blur-sm ${isOutOfStock ? 'bg-red-600 text-white' : maxPortions <= 5 ? 'bg-amber-400 text-slate-950' : 'bg-white/90 text-emerald-800'}`}>
+                      {isOutOfStock ? 'Stok Habis' : `Sisa ${maxPortions}`}
+                    </span>
+                    {inCart && (
+                      <span className="absolute bottom-2 right-2 w-7 h-7 rounded-full bg-emerald-600 text-white text-xs font-extrabold flex items-center justify-center shadow-md">
+                        {inCart.qty}
                       </span>
-                    </div>
-                    <h3 className="font-bold text-sm text-slate-900 line-clamp-2">{prod.name}</h3>
+                    )}
                   </div>
-                  <div className="mt-3 flex items-center justify-between">
-                    <div>
-                      <span className="font-bold text-emerald-700 text-sm">{formatRupiah(effectivePrice)}</span>
+                  <div className="p-3 flex-1 flex flex-col justify-between w-full">
+                    <h3 className="font-bold text-sm text-slate-900 line-clamp-2">{prod.name}</h3>
+                    <div className="mt-2 flex items-baseline gap-1.5">
+                      <span className="font-extrabold text-emerald-700 text-sm">{formatRupiah(effectivePrice)}</span>
                       {effectivePrice < prod.sellPrice && (
-                        <span className="block text-[10px] line-through text-slate-400">{formatRupiah(prod.sellPrice)}</span>
+                        <span className="text-[10px] line-through text-slate-400">{formatRupiah(prod.sellPrice)}</span>
                       )}
                     </div>
-                    {inCart && <span className="w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-bold flex items-center justify-center">{inCart.qty}</span>}
                   </div>
                 </button>
               );

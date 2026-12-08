@@ -49,6 +49,7 @@ const STORAGE_KEYS = {
   OUTLETS: 'kasirhpp_outlets',
   ACTIVE_OUTLET: 'kasirhpp_active_outlet',
   THEME: 'kasirhpp_theme',
+  ACCENT_THEME: 'kasirhpp_accent_theme',
   QUICK_SETTINGS: 'kasirhpp_quick_settings'
 };
 
@@ -101,6 +102,7 @@ export function AppProvider({ children }) {
   const [outlets, setOutlets] = useState(() => readStorage(STORAGE_KEYS.OUTLETS, DEFAULT_OUTLETS));
   const [activeOutletId, setActiveOutletId] = useState(() => readStorage(STORAGE_KEYS.ACTIVE_OUTLET, 'out-1'));
   const [theme, setTheme] = useState(() => readStorage(STORAGE_KEYS.THEME, 'light'));
+  const [accentTheme, setAccentTheme] = useState(() => readStorage(STORAGE_KEYS.ACCENT_THEME, 'emerald'));
   const [quickSettings, setQuickSettings] = useState(() =>
     readStorage(STORAGE_KEYS.QUICK_SETTINGS, { enableEMenu: true, autoPrintEMenu: false, autoPrintKitchen: false })
   );
@@ -136,6 +138,10 @@ export function AppProvider({ children }) {
   useEffect(() => { writeStorage(STORAGE_KEYS.OUTLETS, outlets); }, [outlets]);
   useEffect(() => { writeStorage(STORAGE_KEYS.ACTIVE_OUTLET, activeOutletId); }, [activeOutletId]);
   useEffect(() => { writeStorage(STORAGE_KEYS.THEME, theme); }, [theme]);
+  useEffect(() => {
+    writeStorage(STORAGE_KEYS.ACCENT_THEME, accentTheme);
+    if (typeof document !== 'undefined') document.documentElement.setAttribute('data-accent', accentTheme);
+  }, [accentTheme]);
   useEffect(() => { writeStorage(STORAGE_KEYS.QUICK_SETTINGS, quickSettings); }, [quickSettings]);
 
   const fetchCloudData = async () => {
@@ -155,7 +161,7 @@ export function AppProvider({ children }) {
       ]);
 
       if (ingRes.data) setIngredients(ingRes.data.map((r) => ({ id: r.id, name: r.name, category: r.category, buyPrice: Number(r.buy_price), buyUnit: r.buy_unit, useUnit: r.use_unit, conversionFactor: Number(r.conversion_factor), unitCost: Number(r.unit_cost), stock: Number(r.stock), minStock: Number(r.min_stock) })));
-      if (prodRes.data) setProducts(prodRes.data.map((r) => ({ id: r.id, name: r.name, category: r.category, sellPrice: Number(r.sell_price), overheadCost: Number(r.overhead_cost), icon: r.icon || '🍽️', isActive: Boolean(r.is_active), recipe: r.recipe || [] })));
+      if (prodRes.data) setProducts(prodRes.data.map((r) => ({ id: r.id, name: r.name, category: r.category, sellPrice: Number(r.sell_price), overheadCost: Number(r.overhead_cost), icon: r.icon || '🍽️', imageUrl: r.image_url || '', isActive: Boolean(r.is_active), recipe: r.recipe || [] })));
       if (txRes.data) setTransactions(txRes.data.map((r) => ({ id: r.id, invoiceNo: r.invoice_no, createdAt: r.created_at, cashierName: r.cashier_name, items: r.items || [], subtotal: Number(r.subtotal), discountType: r.discount_type, discountValue: Number(r.discount_value), discountAmount: Number(r.discount_amount), extraFee: Number(r.extra_fee), total: Number(r.total), totalHpp: Number(r.total_hpp), grossProfit: Number(r.gross_profit), paymentMethod: r.payment_method, cashReceived: Number(r.cash_received), changeAmount: Number(r.change_amount) })));
       if (expRes.data) setExpenses(expRes.data.map((r) => ({ id: r.id, title: r.title, category: r.category, amount: Number(r.amount), expenseDate: r.expense_date, notes: r.notes || '', createdAt: r.created_at })));
       if (tblRes.data?.length) setTables(tblRes.data.map((r) => ({ id: r.id, name: r.name, capacity: r.capacity, status: r.status, activeOrderId: r.active_order_id })));
@@ -263,7 +269,7 @@ export function AppProvider({ children }) {
 
   const saveProduct = (prod) => {
     setProducts((prev) => prev.some((p) => p.id === prod.id) ? prev.map((p) => (p.id === prod.id ? prod : p)) : [prod, ...prev]);
-    persistRemote('products', { id: prod.id, name: prod.name, category: prod.category, sell_price: prod.sellPrice, overhead_cost: prod.overheadCost, icon: prod.icon, is_active: prod.isActive, recipe: prod.recipe, updated_at: new Date().toISOString() });
+    persistRemote('products', { id: prod.id, name: prod.name, category: prod.category, sell_price: prod.sellPrice, overhead_cost: prod.overheadCost, icon: prod.icon, image_url: prod.imageUrl || '', is_active: prod.isActive, recipe: prod.recipe, updated_at: new Date().toISOString() });
     showToast('Produk & resep berhasil disimpan.');
   };
 
@@ -501,7 +507,7 @@ export function AppProvider({ children }) {
         customers, loyaltyConfig, setLoyaltyConfig, debts, addDebt, payDebtInstallment,
         attendance, clockInStaff, clockOutStaff,
         outlets, activeOutletId, setActiveOutletId, addOutlet,
-        theme, setTheme, quickSettings, setQuickSettings,
+        theme, setTheme, accentTheme, setAccentTheme, quickSettings, setQuickSettings,
         isOnline, pendingSyncCount, toast,
         loginDemo, loginWithSupabase, logout, syncNow,
         saveIngredient, deleteIngredient, saveProduct, deleteProduct,

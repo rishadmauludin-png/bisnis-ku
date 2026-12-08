@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Printer, RotateCcw, Save, Settings, Upload } from 'lucide-react';
+import { Download, Moon, Palette, Printer, RotateCcw, Save, Settings, Sun, Upload } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 export default function SettingsView() {
@@ -14,7 +14,11 @@ export default function SettingsView() {
     customers,
     debts,
     quickSettings,
-    setQuickSettings
+    setQuickSettings,
+    theme,
+    setTheme,
+    accentTheme,
+    setAccentTheme
   } = useApp();
 
   const [form, setForm] = useState({ ...storeSettings });
@@ -83,6 +87,50 @@ export default function SettingsView() {
         <p className="text-sm text-slate-500">
           Kelola profil struk, pengaturan printer thermal, serta ekspor/impor backup data toko.
         </p>
+      </div>
+
+      
+      {/* Pilih Tema & Warna Aplikasi */}
+      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <h2 className="font-bold text-slate-900 flex items-center gap-2">
+          <Palette className="w-5 h-5 text-emerald-600" />
+          Pilih Tema & Warna Tampilan
+        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <span className="text-sm font-medium text-slate-700">Mode Tampilan</span>
+          <div className="flex gap-2">
+            <button type="button" onClick={() => setTheme('light')} className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border ${theme === 'light' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-700'}`}>
+              <Sun className="w-4 h-4" /> Terang
+            </button>
+            <button type="button" onClick={() => setTheme('dark')} className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold border ${theme === 'dark' ? 'bg-slate-900 text-white border-slate-900' : 'bg-slate-50 text-slate-700'}`}>
+              <Moon className="w-4 h-4" /> Gelap
+            </button>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <span className="text-sm font-medium text-slate-700 block">Pilih Warna Tema</span>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            {[
+              { id: 'emerald', name: 'Emerald Fresh', color: '#059669' },
+              { id: 'blue', name: 'Ocean Blue', color: '#2563eb' },
+              { id: 'indigo', name: 'Royal Indigo', color: '#4f46e5' },
+              { id: 'amber', name: 'Warm Sunset', color: '#d97706' },
+              { id: 'rose', name: 'Rose Berry', color: '#e11d48' }
+            ].map((pal) => (
+              <button
+                key={pal.id}
+                type="button"
+                onClick={() => setAccentTheme(pal.id)}
+                className={`p-2.5 rounded-xl border-2 text-left flex items-center gap-2 transition ${
+                  accentTheme === pal.id ? 'border-slate-900 bg-slate-50 shadow-sm' : 'border-slate-200 hover:border-slate-300'
+                }`}
+              >
+                <span className="w-5 h-5 rounded-full shrink-0" style={{ backgroundColor: pal.color }} />
+                <span className="text-xs font-bold text-slate-800 truncate">{pal.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Kelola Struk & Profil */}

@@ -58,10 +58,17 @@ export default function HomeView({ setActiveTab }) {
 
   return (
     <div className="space-y-6">
-      {/* Kartu Omzet Cepat */}
-      <div className="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-3xl p-5 md:p-6 text-white shadow-lg space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex bg-black/20 p-1 rounded-full text-xs font-semibold">
+      {/* Hero Banner Modern Bergambar */}
+      <div className="relative rounded-3xl overflow-hidden shadow-xl text-white min-h-[210px] flex flex-col justify-between p-6 md:p-7">
+        <img
+          src="/images/hero-cafe.jpg"
+          alt="Banner Usaha"
+          className="absolute inset-0 w-full h-full object-cover"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/75 to-emerald-950/65" />
+
+        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex bg-white/10 backdrop-blur-md p-1 rounded-full text-xs font-semibold border border-white/15">
             {[
               { id: 'today', label: 'Hari ini' },
               { id: '7days', label: '7 hari' },
@@ -71,7 +78,7 @@ export default function HomeView({ setActiveTab }) {
                 key={p.id}
                 onClick={() => setPeriod(p.id)}
                 className={`px-4 py-1.5 rounded-full transition ${
-                  period === p.id ? 'bg-amber-400 text-slate-900 font-bold' : 'text-emerald-50 hover:text-white'
+                  period === p.id ? 'bg-amber-400 text-slate-950 font-bold shadow-sm' : 'text-slate-100 hover:text-white'
                 }`}
               >
                 {p.label}
@@ -81,34 +88,43 @@ export default function HomeView({ setActiveTab }) {
 
           <button
             onClick={() => setActiveTab('kds')}
-            className="flex items-center gap-2 bg-white/15 hover:bg-white/25 px-3.5 py-1.5 rounded-full text-xs font-semibold"
+            className="flex items-center gap-2 bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/30 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs font-bold"
           >
-            <Bell className="w-4 h-4" />
+            <Bell className="w-4 h-4 text-amber-300" />
             Order Aktif: {pendingOrdersCount}
           </button>
         </div>
 
-        <div>
-          <p className="text-emerald-100 text-xs font-medium">
-            Omzet {period === 'today' ? 'hari ini' : period === '7days' ? '7 hari terakhir' : 'bulan ini'}
-          </p>
-          <p className="text-3xl md:text-4xl font-extrabold tracking-tight mt-1">
-            {formatRupiah(report.totalOmzet)}
-          </p>
-          <p className="text-sm text-emerald-100 mt-1">
-            {report.transactionCount} transaksi • Laba kotor {formatRupiah(report.grossProfit)}
-          </p>
+        <div className="relative z-10 mt-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <p className="text-emerald-200 text-xs font-semibold uppercase tracking-wider">
+              Omzet {period === 'today' ? 'Hari Ini' : period === '7days' ? '7 Hari Terakhir' : 'Bulan Ini'}
+            </p>
+            <p className="text-3xl md:text-4xl font-extrabold tracking-tight mt-1">
+              {formatRupiah(report.totalOmzet)}
+            </p>
+            <p className="text-sm text-slate-200 mt-1">
+              {report.transactionCount} transaksi • Laba kotor{' '}
+              <span className="font-bold text-emerald-300">{formatRupiah(report.grossProfit)}</span>
+            </p>
+          </div>
+          <button
+            onClick={() => setActiveTab('pos')}
+            className="bg-emerald-500 hover:bg-emerald-600 text-white font-bold px-5 py-3 rounded-2xl text-sm shadow-lg shadow-emerald-600/30 flex items-center gap-2 self-start sm:self-auto transition"
+          >
+            <ShoppingCart className="w-4 h-4" /> Buka Kasir Sekarang
+          </button>
         </div>
       </div>
 
       {/* Checklist 5 Langkah */}
       {!hideChecklist && (
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+        <div className="bg-white rounded-3xl border border-slate-200/80 p-5 md:p-6 shadow-sm space-y-4">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="font-bold text-slate-900 text-base">Siapkan toko dalam 5 langkah</h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                KasirHPP menghitung laba dari modal tiap menu. Isi bahan dan resep dulu supaya laba di beranda akurat sejak transaksi pertama.
+                Lengkapi bahan baku dan resep agar perhitungan laba bersih di beranda akurat sejak transaksi pertama.
               </p>
             </div>
             <button onClick={() => setHideChecklist(true)} className="p-1 text-slate-400 hover:text-slate-600">
@@ -145,36 +161,36 @@ export default function HomeView({ setActiveTab }) {
         </div>
       )}
 
-      {/* Pintasan Fitur Operasional & Pro */}
+      {/* Pintasan Fitur */}
       <div className="space-y-3">
         <h2 className="font-bold text-slate-900 text-base flex items-center gap-2">
           <Home className="w-5 h-5 text-emerald-600" />
           Menu Operasional & Fitur Lengkap
         </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5">
           {[
-            { tab: 'pos', title: 'Kasir POS', desc: 'Transaksi & cetak struk', icon: ShoppingCart, cls: 'bg-emerald-50 text-emerald-700' },
-            { tab: 'tables', title: 'Denah Meja & E-Menu', desc: 'Status meja & QR Order', icon: Grid, cls: 'bg-sky-50 text-sky-700' },
-            { tab: 'kds', title: 'Layar Dapur (KDS)', desc: `${pendingOrdersCount} antrean aktif`, icon: Flame, cls: 'bg-amber-50 text-amber-700' },
-            { tab: 'warehouse', title: 'Stok Gudang', desc: 'Mutasi & opname digital', icon: Warehouse, cls: 'bg-indigo-50 text-indigo-700' },
-            { tab: 'shift-voucher', title: 'Shift & Laci Kas', desc: 'Buka/tutup shift & selisih', icon: Lock, cls: 'bg-purple-50 text-purple-700' },
-            { tab: 'shift-voucher', title: 'Buat Voucher', desc: 'Kode promo diskon', icon: Ticket, cls: 'bg-rose-50 text-rose-700' },
-            { tab: 'products', title: 'Resep & HPP', desc: 'Simulasi margin menu', icon: ChefHat, cls: 'bg-teal-50 text-teal-700' },
-            { tab: 'tables', title: 'QR Meja Pelanggan', desc: 'Pesan mandiri dari HP', icon: QrCode, cls: 'bg-slate-100 text-slate-700' }
+            { tab: 'pos', title: 'Kasir POS', desc: 'Transaksi & cetak struk', icon: ShoppingCart, cls: 'from-emerald-500 to-teal-600 text-white' },
+            { tab: 'tables', title: 'Denah Meja & E-Menu', desc: 'Status meja & QR Order', icon: Grid, cls: 'from-sky-500 to-blue-600 text-white' },
+            { tab: 'kds', title: 'Layar Dapur (KDS)', desc: `${pendingOrdersCount} antrean aktif`, icon: Flame, cls: 'from-amber-500 to-orange-600 text-white' },
+            { tab: 'warehouse', title: 'Stok Gudang', desc: 'Mutasi & opname digital', icon: Warehouse, cls: 'from-indigo-500 to-violet-600 text-white' },
+            { tab: 'shift-voucher', title: 'Shift & Laci Kas', desc: 'Buka/tutup shift & selisih', icon: Lock, cls: 'from-purple-500 to-fuchsia-600 text-white' },
+            { tab: 'shift-voucher', title: 'Buat Voucher', desc: 'Kode promo diskon', icon: Ticket, cls: 'from-rose-500 to-pink-600 text-white' },
+            { tab: 'products', title: 'Resep & HPP', desc: 'Simulasi margin menu', icon: ChefHat, cls: 'from-teal-500 to-emerald-600 text-white' },
+            { tab: 'tables', title: 'QR Meja Pelanggan', desc: 'Pesan mandiri dari HP', icon: QrCode, cls: 'from-slate-700 to-slate-900 text-white' }
           ].map((card, i) => {
             const Icon = card.icon;
             return (
               <button
                 key={i}
                 onClick={() => setActiveTab(card.tab)}
-                className="bg-white p-4 rounded-2xl border border-slate-200 hover:border-emerald-500 hover:shadow-sm text-left transition space-y-2"
+                className="group bg-white p-4 rounded-2xl border border-slate-200/80 hover:border-emerald-500 hover:shadow-md text-left transition space-y-3"
               >
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${card.cls}`}>
+                <div className={`w-11 h-11 rounded-2xl bg-gradient-to-br ${card.cls} flex items-center justify-center shadow-sm group-hover:scale-105 transition-transform`}>
                   <Icon className="w-5 h-5" />
                 </div>
                 <div>
                   <p className="font-bold text-sm text-slate-900">{card.title}</p>
-                  <p className="text-xs text-slate-500">{card.desc}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{card.desc}</p>
                 </div>
               </button>
             );

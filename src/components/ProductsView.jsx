@@ -17,6 +17,7 @@ const EMPTY_PRODUCT = {
   sellPrice: '',
   overheadCost: 1000,
   icon: '🍽️',
+  imageUrl: '',
   isActive: true,
   recipe: []
 };
@@ -83,6 +84,7 @@ export default function ProductsView() {
       sellPrice: Number(form.sellPrice) || 0,
       overheadCost: Number(form.overheadCost) || 0,
       icon: form.icon || '🍽️',
+      imageUrl: form.imageUrl || '',
       isActive: Boolean(form.isActive),
       recipe: form.recipe.filter((r) => r.ingredientId && Number(r.qty) > 0)
     });
@@ -122,7 +124,7 @@ export default function ProductsView() {
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <span className="text-3xl">{prod.icon || '🍽️'}</span>
+                    {prod.imageUrl ? <img src={prod.imageUrl} alt={prod.name} className="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-200" /> : <span className="text-3xl">{prod.icon || '🍽️'}</span>}
                     <div>
                       <h3 className="font-bold text-slate-900">{prod.name}</h3>
                       <p className="text-xs text-slate-500">
@@ -318,6 +320,24 @@ export default function ProductsView() {
                         </div>
                       );
                     })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-semibold text-slate-700">Foto Menu (Upload atau Pilih Galeri)</label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input type="file" accept="image/*" onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (!f) return;
+                      const rd = new FileReader();
+                      rd.onload = () => setForm((prev) => ({ ...prev, imageUrl: String(rd.result || '') }));
+                      rd.readAsDataURL(f);
+                    }} className="text-xs text-slate-600" />
+                    {['/images/ayam-geprek.jpg', '/images/ayam-crispy.jpg', '/images/kopi-aren.jpg', '/images/americano.jpg'].map((img) => (
+                      <button key={img} type="button" onClick={() => setForm((prev) => ({ ...prev, imageUrl: img }))} className={`w-9 h-9 rounded-lg overflow-hidden border-2 ${form.imageUrl === img ? 'border-emerald-600' : 'border-transparent'}`}>
+                        <img src={img} alt="preset" className="w-full h-full object-cover" />
+                      </button>
+                    ))}
                   </div>
                 </div>
 

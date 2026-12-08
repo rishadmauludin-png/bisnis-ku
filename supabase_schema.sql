@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS public.products (
   sell_price NUMERIC(14,2) NOT NULL DEFAULT 0,
   overhead_cost NUMERIC(14,2) NOT NULL DEFAULT 0,
   icon TEXT DEFAULT '🍽️',
+  image_url TEXT DEFAULT '',
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   recipe JSONB NOT NULL DEFAULT '[]'::jsonb,
   updated_at TIMESTAMPTZ DEFAULT NOW()
