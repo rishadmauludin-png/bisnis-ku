@@ -27,6 +27,7 @@ export default function PosView({ preloadedOrder, clearPreloadedOrder }) {
     tables,
     vouchers,
     taxAndDiscount,
+    transactions,
     processCheckout,
     createOrder
   } = useApp();
