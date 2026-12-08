@@ -1,9 +1,8 @@
 -- ============================================================================
--- SKEMA DATABASE SUPABASE UNTUK KASIRHPP PRO (POS & KALKULATOR HPP RESEP)
+-- SKEMA DATABASE SUPABASE UNTUK KASIRHPP PRO (LENGKAP DENGAN FITUR PRO)
 -- Jalankan script ini di SQL Editor Dashboard Supabase Anda
 -- ============================================================================
 
--- 1. Tabel Profil Pengguna & Hak Akses (Role: 'admin' atau 'kasir')
 CREATE TABLE IF NOT EXISTS public.profiles (
   id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
   email TEXT NOT NULL,
@@ -12,7 +11,6 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 2. Tabel Pengaturan Toko
 CREATE TABLE IF NOT EXISTS public.store_settings (
   id INTEGER PRIMARY KEY DEFAULT 1,
   store_name TEXT NOT NULL DEFAULT 'Kedai Nusantara',
@@ -23,7 +21,6 @@ CREATE TABLE IF NOT EXISTS public.store_settings (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 3. Tabel Master Bahan Baku & Kemasan
 CREATE TABLE IF NOT EXISTS public.ingredients (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -38,7 +35,6 @@ CREATE TABLE IF NOT EXISTS public.ingredients (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 4. Tabel Produk & Resep (Bill of Materials dalam kolom JSONB)
 CREATE TABLE IF NOT EXISTS public.products (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,
@@ -51,7 +47,6 @@ CREATE TABLE IF NOT EXISTS public.products (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 5. Tabel Transaksi Kasir (POS) dengan Snapshot HPP
 CREATE TABLE IF NOT EXISTS public.transactions (
   id TEXT PRIMARY KEY,
   invoice_no TEXT NOT NULL,
@@ -71,7 +66,6 @@ CREATE TABLE IF NOT EXISTS public.transactions (
   change_amount NUMERIC(14,2) DEFAULT 0
 );
 
--- 6. Tabel Riwayat Restock Bahan Baku (Weighted Average Cost)
 CREATE TABLE IF NOT EXISTS public.restocks (
   id TEXT PRIMARY KEY,
   ingredient_id TEXT REFERENCES public.ingredients(id) ON DELETE SET NULL,
@@ -87,7 +81,6 @@ CREATE TABLE IF NOT EXISTS public.restocks (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 7. Tabel Pengeluaran Operasional
 CREATE TABLE IF NOT EXISTS public.expenses (
   id TEXT PRIMARY KEY,
   title TEXT NOT NULL,
@@ -98,16 +91,78 @@ CREATE TABLE IF NOT EXISTS public.expenses (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Aktifkan Realtime Sync untuk semua tabel operasional
+-- TABEL BARU FITUR PRO:
+CREATE TABLE IF NOT EXISTS public.stock_mutations (
+  id TEXT PRIMARY KEY,
+  ingredient_id TEXT REFERENCES public.ingredients(id) ON DELETE SET NULL,
+  ingredient_name TEXT NOT NULL,
+  mutation_type TEXT NOT NULL CHECK (mutation_type IN ('masuk', 'keluar', 'opname')),
+  qty_change NUMERIC(14,4) NOT NULL,
+  before_stock NUMERIC(14,4) NOT NULL,
+  after_stock NUMERIC(14,4) NOT NULL,
+  notes TEXT DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.cash_shifts (
+  id TEXT PRIMARY KEY,
+  cashier_name TEXT NOT NULL,
+  opened_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  closed_at TIMESTAMPTZ,
+  opening_cash NUMERIC(14,2) NOT NULL DEFAULT 0,
+  expected_cash NUMERIC(14,2) NOT NULL DEFAULT 0,
+  actual_cash NUMERIC(14,2) DEFAULT 0,
+  difference NUMERIC(14,2) DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'closed')),
+  notes TEXT DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS public.dining_tables (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  capacity INTEGER NOT NULL DEFAULT 4,
+  status TEXT NOT NULL DEFAULT 'kosong' CHECK (status IN ('kosong', 'menunggu', 'terisi')),
+  active_order_id TEXT
+);
+
+CREATE TABLE IF NOT EXISTS public.orders (
+  id TEXT PRIMARY KEY,
+  source TEXT NOT NULL DEFAULT 'kasir' CHECK (source IN ('kasir', 'emenu')),
+  table_id TEXT,
+  table_name TEXT,
+  customer_name TEXT DEFAULT 'Pelanggan',
+  items JSONB NOT NULL DEFAULT '[]'::jsonb,
+  total NUMERIC(14,2) NOT NULL DEFAULT 0,
+  kds_status TEXT NOT NULL DEFAULT 'menunggu' CHECK (kds_status IN ('menunggu', 'dimasak', 'siap', 'selesai')),
+  payment_status TEXT NOT NULL DEFAULT 'belum_bayar' CHECK (payment_status IN ('belum_bayar', 'lunas')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.vouchers (
+  id TEXT PRIMARY KEY,
+  code TEXT NOT NULL UNIQUE,
+  discount_type TEXT NOT NULL DEFAULT 'nominal' CHECK (discount_type IN ('nominal', 'percent')),
+  discount_value NUMERIC(14,2) NOT NULL DEFAULT 0,
+  valid_until DATE,
+  usage_count INTEGER NOT NULL DEFAULT 0,
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Realtime & RLS
 ALTER PUBLICATION supabase_realtime ADD TABLE
   public.store_settings,
   public.ingredients,
   public.products,
   public.transactions,
   public.restocks,
-  public.expenses;
+  public.expenses,
+  public.stock_mutations,
+  public.cash_shifts,
+  public.dining_tables,
+  public.orders,
+  public.vouchers;
 
--- Row Level Security (RLS) dasar untuk pengguna terautentikasi
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.store_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.ingredients ENABLE ROW LEVEL SECURITY;
@@ -115,11 +170,25 @@ ALTER TABLE public.products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.transactions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.restocks ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.expenses ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.stock_mutations ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cash_shifts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.dining_tables ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.vouchers ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Authenticated read all" ON public.profiles FOR SELECT TO authenticated USING (true);
-CREATE POLICY "Authenticated all store_settings" ON public.store_settings FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Authenticated all ingredients" ON public.ingredients FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Authenticated all products" ON public.products FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Authenticated all transactions" ON public.transactions FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Authenticated all restocks" ON public.restocks FOR ALL TO authenticated USING (true) WITH CHECK (true);
-CREATE POLICY "Authenticated all expenses" ON public.expenses FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all profiles" ON public.profiles FOR SELECT TO authenticated USING (true);
+CREATE POLICY "Auth all store_settings" ON public.store_settings FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all ingredients" ON public.ingredients FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all products" ON public.products FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all transactions" ON public.transactions FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all restocks" ON public.restocks FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all expenses" ON public.expenses FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all stock_mutations" ON public.stock_mutations FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all cash_shifts" ON public.cash_shifts FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all dining_tables" ON public.dining_tables FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all orders" ON public.orders FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all vouchers" ON public.vouchers FOR ALL TO authenticated USING (true) WITH CHECK (true);
+-- Akses publik khusus E-Menu QR (pelanggan tanpa login bisa lihat menu & kirim order)
+CREATE POLICY "Anon read products" ON public.products FOR SELECT TO anon USING (is_active = true);
+CREATE POLICY "Anon read store" ON public.store_settings FOR SELECT TO anon USING (true);
+CREATE POLICY "Anon insert orders" ON public.orders FOR INSERT TO anon WITH CHECK (source = 'emenu');
