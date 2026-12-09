@@ -160,15 +160,15 @@ export function AppProvider({ children }) {
         supabase.from('store_settings').select('*').eq('id', 1).maybeSingle()
       ]);
 
-      if (ingRes.data) setIngredients(ingRes.data.map((r) => ({ id: r.id, name: r.name, category: r.category, buyPrice: Number(r.buy_price), buyUnit: r.buy_unit, useUnit: r.use_unit, conversionFactor: Number(r.conversion_factor), unitCost: Number(r.unit_cost), stock: Number(r.stock), minStock: Number(r.min_stock) })));
-      if (prodRes.data) setProducts(prodRes.data.map((r) => ({ id: r.id, name: r.name, category: r.category, sellPrice: Number(r.sell_price), overheadCost: Number(r.overhead_cost), icon: r.icon || '🍽️', imageUrl: r.image_url || '', isActive: Boolean(r.is_active), recipe: r.recipe || [] })));
-      if (txRes.data) setTransactions(txRes.data.map((r) => ({ id: r.id, invoiceNo: r.invoice_no, createdAt: r.created_at, cashierName: r.cashier_name, items: r.items || [], subtotal: Number(r.subtotal), discountType: r.discount_type, discountValue: Number(r.discount_value), discountAmount: Number(r.discount_amount), extraFee: Number(r.extra_fee), total: Number(r.total), totalHpp: Number(r.total_hpp), grossProfit: Number(r.gross_profit), paymentMethod: r.payment_method, cashReceived: Number(r.cash_received), changeAmount: Number(r.change_amount) })));
-      if (expRes.data) setExpenses(expRes.data.map((r) => ({ id: r.id, title: r.title, category: r.category, amount: Number(r.amount), expenseDate: r.expense_date, notes: r.notes || '', createdAt: r.created_at })));
+      if (ingRes.data?.length) setIngredients(ingRes.data.map((r) => ({ id: r.id, name: r.name, category: r.category, buyPrice: Number(r.buy_price), buyUnit: r.buy_unit, useUnit: r.use_unit, conversionFactor: Number(r.conversion_factor), unitCost: Number(r.unit_cost), stock: Number(r.stock), minStock: Number(r.min_stock) })));
+      if (prodRes.data?.length) setProducts(prodRes.data.map((r) => ({ id: r.id, name: r.name, category: r.category, sellPrice: Number(r.sell_price), overheadCost: Number(r.overhead_cost), icon: r.icon || '🍽️', imageUrl: r.image_url || '', isActive: Boolean(r.is_active), recipe: r.recipe || [] })));
+      if (txRes.data?.length) setTransactions(txRes.data.map((r) => ({ id: r.id, invoiceNo: r.invoice_no, createdAt: r.created_at, cashierName: r.cashier_name, items: r.items || [], subtotal: Number(r.subtotal), discountType: r.discount_type, discountValue: Number(r.discount_value), discountAmount: Number(r.discount_amount), extraFee: Number(r.extra_fee), total: Number(r.total), totalHpp: Number(r.total_hpp), grossProfit: Number(r.gross_profit), paymentMethod: r.payment_method, cashReceived: Number(r.cash_received), changeAmount: Number(r.change_amount) })));
+      if (expRes.data?.length) setExpenses(expRes.data.map((r) => ({ id: r.id, title: r.title, category: r.category, amount: Number(r.amount), expenseDate: r.expense_date, notes: r.notes || '', createdAt: r.created_at })));
       if (tblRes.data?.length) setTables(tblRes.data.map((r) => ({ id: r.id, name: r.name, capacity: r.capacity, status: r.status, activeOrderId: r.active_order_id })));
-      if (ordRes.data) setOrders(ordRes.data.map((r) => ({ id: r.id, source: r.source, tableId: r.table_id, tableName: r.table_name, customerName: r.customer_name, items: r.items || [], total: Number(r.total), kdsStatus: r.kds_status, paymentStatus: r.payment_status, createdAt: r.created_at })));
-      if (vocRes.data) setVouchers(vocRes.data.map((r) => ({ id: r.id, code: r.code, discountType: r.discount_type, discountValue: Number(r.discount_value), validUntil: r.valid_until, usageCount: r.usage_count, isActive: Boolean(r.is_active) })));
-      if (shfRes.data) setShifts(shfRes.data.map((r) => ({ id: r.id, cashierName: r.cashier_name, openedAt: r.opened_at, closedAt: r.closed_at, openingCash: Number(r.opening_cash), expectedCash: Number(r.expected_cash), actualCash: Number(r.actual_cash), difference: Number(r.difference), status: r.status, notes: r.notes || '' })));
-      if (mutRes.data) setMutations(mutRes.data.map((r) => ({ id: r.id, ingredientId: r.ingredient_id, ingredientName: r.ingredient_name, mutationType: r.mutation_type, qtyChange: Number(r.qty_change), beforeStock: Number(r.before_stock), afterStock: Number(r.after_stock), notes: r.notes || '', createdAt: r.created_at })));
+      if (ordRes.data?.length) setOrders(ordRes.data.map((r) => ({ id: r.id, source: r.source, tableId: r.table_id, tableName: r.table_name, customerName: r.customer_name, items: r.items || [], total: Number(r.total), kdsStatus: r.kds_status, paymentStatus: r.payment_status, createdAt: r.created_at })));
+      if (vocRes.data?.length) setVouchers(vocRes.data.map((r) => ({ id: r.id, code: r.code, discountType: r.discount_type, discountValue: Number(r.discount_value), validUntil: r.valid_until, usageCount: r.usage_count, isActive: Boolean(r.is_active) })));
+      if (shfRes.data?.length) setShifts(shfRes.data.map((r) => ({ id: r.id, cashierName: r.cashier_name, openedAt: r.opened_at, closedAt: r.closed_at, openingCash: Number(r.opening_cash), expectedCash: Number(r.expected_cash), actualCash: Number(r.actual_cash), difference: Number(r.difference), status: r.status, notes: r.notes || '' })));
+      if (mutRes.data?.length) setMutations(mutRes.data.map((r) => ({ id: r.id, ingredientId: r.ingredient_id, ingredientName: r.ingredient_name, mutationType: r.mutation_type, qtyChange: Number(r.qty_change), beforeStock: Number(r.before_stock), afterStock: Number(r.after_stock), notes: r.notes || '', createdAt: r.created_at })));
       if (setRes.data) setStoreSettings({ id: 1, storeName: setRes.data.store_name, address: setRes.data.address, whatsapp: setRes.data.whatsapp, receiptFooter: setRes.data.receipt_footer, logoUrl: setRes.data.logo_url || '' });
     } catch {}
   };
@@ -332,7 +332,9 @@ export function AppProvider({ children }) {
     setIngredients((prev) => prev.map((ing) => {
       const deduct = deductions[ing.id] || 0;
       if (deduct === 0) return ing;
-      return { ...ing, stock: Math.max(0, Number((ing.stock - deduct).toFixed(4))) };
+      const updatedIng = { ...ing, stock: Math.max(0, Number((ing.stock - deduct).toFixed(4))) };
+      persistRemote('ingredients', { id: updatedIng.id, name: updatedIng.name, category: updatedIng.category, buy_price: updatedIng.buyPrice, buy_unit: updatedIng.buyUnit, use_unit: updatedIng.useUnit, conversion_factor: updatedIng.conversionFactor, unit_cost: updatedIng.unitCost, stock: updatedIng.stock, min_stock: updatedIng.minStock, updated_at: new Date().toISOString() });
+      return updatedIng;
     }));
 
     setTransactions((prev) => [newTx, ...prev]);
