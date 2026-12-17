@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Building2, Clock, HelpCircle, LogIn, LogOut, Plus, UserCheck } from 'lucide-react';
+import { Building2, Clock, Edit3, HelpCircle, LogIn, LogOut, Plus, Trash2, UserCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatRupiah } from '../utils/businessMath';
 
@@ -13,12 +13,15 @@ export default function StaffAndOutletView({ isCashierView = false }) {
     outlets,
     activeOutletId,
     setActiveOutletId,
-    addOutlet
+    addOutlet,
+    updateOutlet,
+    deleteOutlet
   } = useApp();
 
   const [staffNameInput, setStaffNameInput] = useState(user?.name || '');
   const [outletName, setOutletName] = useState('');
   const [outletAddr, setOutletAddr] = useState('');
+  const [editingOutletId, setEditingOutletId] = useState(null);
 
   // Laporan per Kasir
   const cashierReport = useMemo(() => {
@@ -41,7 +44,24 @@ export default function StaffAndOutletView({ isCashierView = false }) {
   const handleAddOutlet = (e) => {
     e.preventDefault();
     if (!outletName.trim()) return;
-    addOutlet(outletName.trim(), outletAddr.trim());
+    if (editingOutletId) {
+      updateOutlet(editingOutletId, outletName.trim(), outletAddr.trim());
+      setEditingOutletId(null);
+    } else {
+      addOutlet(outletName.trim(), outletAddr.trim());
+    }
+    setOutletName('');
+    setOutletAddr('');
+  };
+
+  const startEditOutlet = (o) => {
+    setEditingOutletId(o.id);
+    setOutletName(o.name || '');
+    setOutletAddr(o.address || '');
+  };
+
+  const cancelEditOutlet = () => {
+    setEditingOutletId(null);
     setOutletName('');
     setOutletAddr('');
   };
@@ -147,24 +167,67 @@ export default function StaffAndOutletView({ isCashierView = false }) {
           <form onSubmit={handleAddOutlet} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input required value={outletName} onChange={(e) => setOutletName(e.target.value)} placeholder="Nama Cabang" className="px-3 py-2 border rounded-xl text-xs" />
             <input value={outletAddr} onChange={(e) => setOutletAddr(e.target.value)} placeholder="Alamat" className="px-3 py-2 border rounded-xl text-xs" />
-            <button type="submit" className="bg-emerald-600 text-white font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1"><Plus className="w-3.5 h-3.5" /> Tambah</button>
+            <div className="flex gap-1.5">
+              {editingOutletId && (
+                <button type="button" onClick={cancelEditOutlet} className="px-3 bg-slate-200 text-slate-700 font-bold py-2 rounded-xl text-xs">
+                  Batal
+                </button>
+              )}
+              <button type="submit" className="flex-1 bg-emerald-600 text-white font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1">
+                <Plus className="w-3.5 h-3.5" /> {editingOutletId ? 'Simpan' : 'Tambah'}
+              </button>
+            </div>
           </form>
           )}
           <div className="space-y-2">
             {outlets.map((o) => (
-              <button
+              <div
                 key={o.id}
-                onClick={() => setActiveOutletId(o.id)}
-                className={`w-full p-3 rounded-xl border text-left flex items-center justify-between text-sm ${
-                  activeOutletId === o.id ? 'bg-emerald-50 border-emerald-500' : 'bg-slate-50 border-slate-200'
+                className={`w-full p-3 rounded-xl border flex items-center justify-between gap-2 text-sm ${
+                  editingOutletId === o.id
+                    ? 'bg-emerald-50 border-emerald-500'
+                    : activeOutletId === o.id
+                    ? 'bg-emerald-50/70 border-emerald-400'
+                    : 'bg-slate-50 border-slate-200'
                 }`}
               >
-                <div>
-                  <p className="font-bold text-slate-900">{o.name}</p>
-                  <p className="text-xs text-slate-500">{o.address}</p>
+                <button
+                  type="button"
+                  onClick={() => setActiveOutletId(o.id)}
+                  className="flex-1 text-left min-w-0"
+                >
+                  <p className="font-bold text-slate-900 truncate">{o.name}</p>
+                  <p className="text-xs text-slate-500 truncate">{o.address || '-'}</p>
+                </button>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {activeOutletId === o.id && <span className="text-[11px] font-bold text-emerald-700 px-2 py-0.5 bg-emerald-100 rounded-full">Aktif</span>}
+                  {!isCashierView && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => startEditOutlet(o)}
+                        className="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-100 rounded-lg"
+                        title="Edit nama & alamat cabang"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      {outlets.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (editingOutletId === o.id) cancelEditOutlet();
+                            deleteOutlet(o.id);
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg"
+                          title="Hapus cabang"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </>
+                  )}
                 </div>
-                {activeOutletId === o.id && <span className="text-xs font-bold text-emerald-700">Aktif</span>}
-              </button>
+              </div>
             ))}
           </div>
         </div>

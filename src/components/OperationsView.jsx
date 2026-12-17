@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowDownCircle, History, PlusCircle, Receipt, Trash2, Wallet } from 'lucide-react';
+import { ArrowDownCircle, Edit3, History, PlusCircle, Receipt, Trash2, Wallet } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   calcWeightedAverageRestock,
@@ -17,7 +17,10 @@ export default function OperationsView() {
     expenses,
     transactions,
     recordRestock,
+    updateRestock,
+    deleteRestock,
     addExpense,
+    updateExpense,
     deleteExpense
   } = useApp();
 
@@ -29,6 +32,7 @@ export default function OperationsView() {
   const [buyQty, setBuyQty] = useState(1);
   const [buyPricePerUnit, setBuyPricePerUnit] = useState(ingredients[0]?.buyPrice || 0);
   const [restockNotes, setRestockNotes] = useState('');
+  const [editingRestockId, setEditingRestockId] = useState(null);
 
   // Form Pengeluaran Operasional
   const [expTitle, setExpTitle] = useState('');
@@ -36,6 +40,7 @@ export default function OperationsView() {
   const [expAmount, setExpAmount] = useState('');
   const [expDate, setExpDate] = useState(new Date().toISOString().slice(0, 10));
   const [expNotes, setExpNotes] = useState('');
+  const [editingExpId, setEditingExpId] = useState(null);
 
   const selectedIng = ingredientsMap[ingId];
   const wacPreview = useMemo(() => {
@@ -51,20 +56,69 @@ export default function OperationsView() {
 
   const handleRestockSubmit = (e) => {
     e.preventDefault();
+    if (editingRestockId) {
+      updateRestock({ id: editingRestockId, buyQty, buyPricePerUnit, notes: restockNotes });
+      setEditingRestockId(null);
+      setRestockNotes('');
+      return;
+    }
     if (!ingId) return;
     recordRestock({ ingredientId: ingId, buyQty, buyPricePerUnit, notes: restockNotes });
     setRestockNotes('');
   };
 
+  const startEditRestock = (r) => {
+    setEditingRestockId(r.id);
+    setIngId(r.ingredientId || '');
+    setBuyQty(r.buyQty);
+    setBuyPricePerUnit(r.buyPricePerUnit);
+    setRestockNotes(r.notes || '');
+  };
+
+  const cancelEditRestock = () => {
+    setEditingRestockId(null);
+    setRestockNotes('');
+  };
+
   const handleExpenseSubmit = (e) => {
     e.preventDefault();
-    addExpense({
-      title: expTitle.trim(),
-      category: expCat,
-      amount: Number(expAmount) || 0,
-      expenseDate: expDate,
-      notes: expNotes.trim()
-    });
+    if (editingExpId) {
+      const existing = expenses.find((x) => x.id === editingExpId);
+      updateExpense({
+        id: editingExpId,
+        title: expTitle.trim(),
+        category: expCat,
+        amount: Number(expAmount) || 0,
+        expenseDate: expDate,
+        notes: expNotes.trim(),
+        createdAt: existing?.createdAt
+      });
+      setEditingExpId(null);
+    } else {
+      addExpense({
+        title: expTitle.trim(),
+        category: expCat,
+        amount: Number(expAmount) || 0,
+        expenseDate: expDate,
+        notes: expNotes.trim()
+      });
+    }
+    setExpTitle('');
+    setExpAmount('');
+    setExpNotes('');
+  };
+
+  const startEditExpense = (exp) => {
+    setEditingExpId(exp.id);
+    setExpTitle(exp.title || '');
+    setExpCat(exp.category || 'Utilitas');
+    setExpAmount(exp.amount || '');
+    setExpDate(exp.expenseDate || new Date().toISOString().slice(0, 10));
+    setExpNotes(exp.notes || '');
+  };
+
+  const cancelEditExpense = () => {
+    setEditingExpId(null);
     setExpTitle('');
     setExpAmount('');
     setExpNotes('');
@@ -123,7 +177,7 @@ export default function OperationsView() {
             onSubmit={handleRestockSubmit}
             className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4"
           >
-            <h2 className="font-bold text-slate-900">Catat Restock Bahan Baku</h2>
+            <h2 className="font-bold text-slate-900">{editingRestockId ? "Edit Riwayat Restock" : "Catat Restock Bahan Baku"}</h2>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Pilih Bahan</label>
               <select
@@ -133,7 +187,7 @@ export default function OperationsView() {
                   setIngId(id);
                   if (ingredientsMap[id]) setBuyPricePerUnit(ingredientsMap[id].buyPrice);
                 }}
-                className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white"
+                disabled={Boolean(editingRestockId)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white disabled:opacity-60"
               >
                 {ingredients.map((i) => (
                   <option key={i.id} value={i.id}>
@@ -198,12 +252,23 @@ export default function OperationsView() {
               </div>
             )}
 
-            <button
-              type="submit"
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm"
-            >
-              Simpan Restock & Update HPP
-            </button>
+            <div className="flex gap-2">
+              {editingRestockId && (
+                <button
+                  type="button"
+                  onClick={cancelEditRestock}
+                  className="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-sm"
+                >
+                  Batal
+                </button>
+              )}
+              <button
+                type="submit"
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm"
+              >
+                {editingRestockId ? 'Simpan Perubahan Restock' : 'Simpan Restock & Update HPP'}
+              </button>
+            </div>
           </form>
 
           <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
@@ -213,15 +278,37 @@ export default function OperationsView() {
             ) : (
               <div className="space-y-2.5 max-h-96 overflow-y-auto">
                 {restocks.map((r) => (
-                  <div key={r.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 text-sm flex justify-between items-center">
-                    <div>
-                      <p className="font-semibold text-slate-900">{r.ingredientName}</p>
+                  <div key={r.id} className={`p-3 rounded-xl border text-sm flex justify-between items-center gap-2 ${editingRestockId === r.id ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200'}`}>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 truncate">{r.ingredientName}</p>
                       <p className="text-xs text-slate-500">
                         +{r.buyQty} {r.buyUnit} @ {formatRupiah(r.buyPricePerUnit)} •{' '}
                         {new Date(r.createdAt).toLocaleString('id-ID')}
+                        {r.notes ? ` • ${r.notes}` : ''}
                       </p>
                     </div>
-                    <span className="font-bold text-emerald-700">{formatRupiah(r.totalSpend)}</span>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-bold text-emerald-700">{formatRupiah(r.totalSpend)}</span>
+                      <button
+                        type="button"
+                        onClick={() => startEditRestock(r)}
+                        className="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-100 rounded-lg"
+                        title="Edit restock"
+                      >
+                        <Edit3 className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (editingRestockId === r.id) cancelEditRestock();
+                          deleteRestock(r.id);
+                        }}
+                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg"
+                        title="Hapus restock"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -237,7 +324,7 @@ export default function OperationsView() {
             onSubmit={handleExpenseSubmit}
             className="lg:col-span-5 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4"
           >
-            <h2 className="font-bold text-slate-900">Catat Pengeluaran Operasional</h2>
+            <h2 className="font-bold text-slate-900">{editingExpId ? "Edit Pengeluaran Operasional" : "Catat Pengeluaran Operasional"}</h2>
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Nama Pengeluaran</label>
               <input
@@ -286,30 +373,54 @@ export default function OperationsView() {
                 className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
               />
             </div>
-            <button
-              type="submit"
-              className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm"
-            >
-              Simpan Pengeluaran
-            </button>
+            <div className="flex gap-2">
+              {editingExpId && (
+                <button
+                  type="button"
+                  onClick={cancelEditExpense}
+                  className="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-sm"
+                >
+                  Batal
+                </button>
+              )}
+              <button
+                type="submit"
+                className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-sm"
+              >
+                {editingExpId ? 'Simpan Perubahan' : 'Simpan Pengeluaran'}
+              </button>
+            </div>
           </form>
 
           <div className="lg:col-span-7 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
             <h2 className="font-bold text-slate-900">Daftar Pengeluaran</h2>
             <div className="space-y-2.5 max-h-96 overflow-y-auto">
               {expenses.map((exp) => (
-                <div key={exp.id} className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-center justify-between text-sm">
-                  <div>
-                    <p className="font-semibold text-slate-900">{exp.title}</p>
+                <div key={exp.id} className={`p-3 rounded-xl border flex items-center justify-between gap-2 text-sm ${editingExpId === exp.id ? 'bg-emerald-50 border-emerald-400' : 'bg-slate-50 border-slate-200'}`}>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 truncate">{exp.title}</p>
                     <p className="text-xs text-slate-500">
                       {exp.category} • {exp.expenseDate}
                     </p>
                   </div>
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-2 shrink-0">
                     <span className="font-bold text-red-600">{formatRupiah(exp.amount)}</span>
                     <button
-                      onClick={() => deleteExpense(exp.id)}
-                      className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg"
+                      type="button"
+                      onClick={() => startEditExpense(exp)}
+                      className="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-100 rounded-lg"
+                      title="Edit pengeluaran"
+                    >
+                      <Edit3 className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (editingExpId === exp.id) cancelEditExpense();
+                        deleteExpense(exp.id);
+                      }}
+                      className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg"
+                      title="Hapus pengeluaran"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
