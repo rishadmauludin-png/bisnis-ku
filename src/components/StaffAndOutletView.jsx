@@ -62,10 +62,15 @@ export default function StaffAndOutletView({ isCashierView = false }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Absensi Staf */}
         <div className="lg:col-span-6 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-          <h2 className="font-bold text-slate-900 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-emerald-600" />
-            Absensi Staf (Clock In / Out)
-          </h2>
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <h2 className="font-bold text-slate-900 flex items-center gap-2">
+              <Clock className="w-5 h-5 text-emerald-600" />
+              Absensi Staf (Clock In / Out)
+            </h2>
+            <span className="text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 px-2.5 py-1 rounded-full">
+              Masuk ≤ 09:00 • Pulang ≥ 21:00
+            </span>
+          </div>
           <form onSubmit={handleClockIn} className="flex gap-2">
             <input
               required

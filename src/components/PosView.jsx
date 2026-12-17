@@ -66,7 +66,12 @@ export default function PosView({ preloadedOrder, clearPreloadedOrder }) {
     }
   }, [preloadedOrder]);
 
-  const activeProducts = useMemo(() => products.filter((p) => p.isActive && (!p.outletIds || p.outletIds.length === 0 || p.outletIds.includes(activeOutletId))), [products, activeOutletId]);
+  const defaultOutletId = outlets[0]?.id || 'out-1';
+  const activeProducts = useMemo(() => products.filter((p) => {
+    if (!p.isActive) return false;
+    const assigned = Array.isArray(p.outletIds) && p.outletIds.length > 0 ? p.outletIds : [defaultOutletId];
+    return assigned.includes(activeOutletId);
+  }), [products, activeOutletId, defaultOutletId]);
   const categories = useMemo(() => ['Semua', '🔥 Terlaris', ...Array.from(new Set(activeProducts.map((p) => p.category)))], [activeProducts]);
   const [viewMode, setViewMode] = useState('grid');
   const soldCounts = useMemo(() => {

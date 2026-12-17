@@ -173,7 +173,7 @@ export function AppProvider({ children }) {
           imageUrl: r.image_url || '',
           isActive: Boolean(r.is_active),
           recipe: r.recipe || [],
-          outletIds: Array.isArray(r.outlet_ids) ? r.outlet_ids : (outletMap[r.id] || [])
+          outletIds: Array.isArray(r.outlet_ids) && r.outlet_ids.length > 0 ? r.outlet_ids : (outletMap[r.id]?.length ? outletMap[r.id] : [outlets[0]?.id || 'out-1'])
         })));
       }
       if (txRes.data?.length) setTransactions(txRes.data.map((r) => ({ id: r.id, invoiceNo: r.invoice_no, createdAt: r.created_at, cashierName: r.cashier_name, items: r.items || [], subtotal: Number(r.subtotal), discountType: r.discount_type, discountValue: Number(r.discount_value), discountAmount: Number(r.discount_amount), extraFee: Number(r.extra_fee), total: Number(r.total), totalHpp: Number(r.total_hpp), grossProfit: Number(r.gross_profit), paymentMethod: r.payment_method, cashReceived: Number(r.cash_received), changeAmount: Number(r.change_amount) })));
@@ -283,7 +283,7 @@ export function AppProvider({ children }) {
 
   const saveProduct = (prod) => {
     const outletMap = readStorage('kasirhpp_product_outlets', {});
-    outletMap[prod.id] = Array.isArray(prod.outletIds) ? prod.outletIds : [];
+    outletMap[prod.id] = Array.isArray(prod.outletIds) && prod.outletIds.length > 0 ? prod.outletIds : [activeOutletId || outlets[0]?.id || 'out-1'];
     writeStorage('kasirhpp_product_outlets', outletMap);
     const normalized = { ...prod, outletIds: outletMap[prod.id] };
     setProducts((prev) => prev.some((p) => p.id === normalized.id) ? prev.map((p) => (p.id === normalized.id ? normalized : p)) : [normalized, ...prev]);
@@ -495,7 +495,7 @@ export function AppProvider({ children }) {
 
   const clockInStaff = (staffName) => {
     const now = new Date();
-    const isLate = now.getHours() > 8 || (now.getHours() === 8 && now.getMinutes() > 15);
+    const isLate = now.getHours() > 9 || (now.getHours() === 9 && now.getMinutes() > 0);
     const activeOutlet = outlets.find((o) => o.id === activeOutletId);
     setAttendance((prev) => [{
       id: `att-${Date.now()}`,
@@ -509,8 +509,14 @@ export function AppProvider({ children }) {
     showToast(`${staffName} berhasil Clock In di ${activeOutlet?.name || 'Cabang Utama'}${isLate ? ' (Terlambat)' : ''}.`);
   };
   const clockOutStaff = (attId) => {
-    setAttendance((prev) => prev.map((a) => (a.id === attId ? { ...a, clockOut: new Date().toISOString() } : a)));
+    const now = new Date();
+    if (now.getHours() < 21) {
+      showToast('Belum waktunya pulang! Jam pulang minimal pukul 21:00 (9 malam).', 'info');
+      return false;
+    }
+    setAttendance((prev) => prev.map((a) => (a.id === attId ? { ...a, clockOut: now.toISOString(), isEarlyOut: false } : a)));
     showToast('Clock Out berhasil dicatat.');
+    return true;
   };
 
   const addOutlet = (name, address) => {

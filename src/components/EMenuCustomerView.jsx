@@ -4,12 +4,17 @@ import { useApp } from '../context/AppContext';
 import { formatRupiah } from '../utils/businessMath';
 
 export default function EMenuCustomerView({ tableInfo, onBackToAdmin }) {
-  const { products, storeSettings, activeOutletId, createOrder } = useApp();
+  const { products, storeSettings, outlets, activeOutletId, createOrder } = useApp();
   const [cart, setCart] = useState([]);
   const [customerName, setCustomerName] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const activeProducts = products.filter((p) => p.isActive && (!p.outletIds || p.outletIds.length === 0 || p.outletIds.includes(activeOutletId)));
+  const defaultOutletId = outlets[0]?.id || 'out-1';
+  const activeProducts = products.filter((p) => {
+    if (!p.isActive) return false;
+    const assigned = Array.isArray(p.outletIds) && p.outletIds.length > 0 ? p.outletIds : [defaultOutletId];
+    return assigned.includes(activeOutletId);
+  });
 
   const addItem = (p) => {
     setCart((prev) => {

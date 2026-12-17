@@ -27,18 +27,24 @@ export default function ProductsView() {
   const { products, ingredients, ingredientsMap, outlets, activeOutletId, saveProduct, deleteProduct } = useApp();
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_PRODUCT);
-  const [filterOutlet, setFilterOutlet] = useState('all');
+  const [filterOutlet, setFilterOutlet] = useState(activeOutletId || outlets[0]?.id || 'out-1');
+  const defaultOutletId = outlets[0]?.id || 'out-1';
+  const belongsToOutlet = (p, oid) => {
+    const assigned = Array.isArray(p.outletIds) && p.outletIds.length > 0 ? p.outletIds : [defaultOutletId];
+    return assigned.includes(oid);
+  };
 
   const openAdd = () => {
     setForm({
       ...EMPTY_PRODUCT,
+      outletIds: [filterOutlet || activeOutletId || defaultOutletId],
       recipe: ingredients.length > 0 ? [{ ingredientId: ingredients[0].id, qty: 100 }] : []
     });
     setModalOpen(true);
   };
 
   const openEdit = (prod) => {
-    setForm({ ...prod, outletIds: Array.isArray(prod.outletIds) ? [...prod.outletIds] : [], recipe: prod.recipe ? [...prod.recipe] : [] });
+    setForm({ ...prod, outletIds: Array.isArray(prod.outletIds) && prod.outletIds.length > 0 ? [...prod.outletIds] : [defaultOutletId], recipe: prod.recipe ? [...prod.recipe] : [] });
     setModalOpen(true);
   };
 
@@ -88,7 +94,7 @@ export default function ProductsView() {
       icon: form.icon || '🍽️',
       imageUrl: form.imageUrl || '',
       isActive: Boolean(form.isActive),
-      outletIds: Array.isArray(form.outletIds) ? form.outletIds : [],
+      outletIds: Array.isArray(form.outletIds) && form.outletIds.length > 0 ? form.outletIds : [filterOutlet || activeOutletId || defaultOutletId],
       recipe: form.recipe.filter((r) => r.ingredientId && Number(r.qty) > 0)
     });
     setModalOpen(false);
@@ -116,21 +122,15 @@ export default function ProductsView() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          onClick={() => setFilterOutlet('all')}
-          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${filterOutlet === 'all' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
-        >
-          Semua Cabang ({products.length})
-        </button>
         {outlets.map((o) => {
-          const count = products.filter((p) => !p.outletIds || p.outletIds.length === 0 || p.outletIds.includes(o.id)).length;
+          const count = products.filter((p) => belongsToOutlet(p, o.id)).length;
           return (
             <button
               key={o.id}
               onClick={() => setFilterOutlet(o.id)}
-              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${filterOutlet === o.id ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition ${filterOutlet === o.id ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
             >
-              {o.name} ({count})
+              {o.name} ({count} menu)
             </button>
           );
         })}
@@ -138,7 +138,7 @@ export default function ProductsView() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {products
-          .filter((p) => filterOutlet === 'all' || !p.outletIds || p.outletIds.length === 0 || p.outletIds.includes(filterOutlet))
+          .filter((p) => belongsToOutlet(p, filterOutlet))
           .map((prod) => {
           const hpp = calcProductHPP(prod, ingredientsMap);
           const badge = getMarginBadge(hpp.marginPercent);
@@ -157,9 +157,8 @@ export default function ProductsView() {
                         {prod.category} • {prod.isActive ? 'Aktif' : 'Nonaktif'}
                       </p>
                       <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">
-                        {!prod.outletIds || prod.outletIds.length === 0
-                          ? 'Semua Cabang'
-                          : prod.outletIds.map((id) => outlets.find((o) => o.id === id)?.name).filter(Boolean).join(', ') || 'Cabang Khusus'}
+                        {(Array.isArray(prod.outletIds) && prod.outletIds.length > 0 ? prod.outletIds : [defaultOutletId])
+                          .map((id) => outlets.find((o) => o.id === id)?.name).filter(Boolean).join(', ')}
                       </p>
                     </div>
                   </div>
@@ -374,14 +373,8 @@ export default function ProductsView() {
 
                 <div className="space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-700">Ketersediaan Menu per Cabang</label>
-                    <button
-                      type="button"
-                      onClick={() => setForm((prev) => ({ ...prev, outletIds: [] }))}
-                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-lg border ${(!form.outletIds || form.outletIds.length === 0) ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300'}`}
-                    >
-                      Semua Cabang
-                    </button>
+                    <label className="text-xs font-bold text-slate-700">Cabang Pemilik Menu Ini</label>
+                    <span className="text-[11px] font-semibold text-emerald-700">Terpisah per cabang</span>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {outlets.map((o) => {
@@ -408,7 +401,7 @@ export default function ProductsView() {
                       );
                     })}
                   </div>
-                  <p className="text-[11px] text-slate-500">Biarkan tidak dicentang (Semua Cabang) jika menu dijual di semua outlet.</p>
+                  <p className="text-[11px] text-slate-500">Pilih cabang mana yang menjual menu ini (contoh: Cabang Pusat khusus mie, Cabang Dago khusus seblak).</p>
                 </div>
 
                 <label className="flex items-center gap-2 text-sm text-slate-700">
