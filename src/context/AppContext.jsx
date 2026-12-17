@@ -439,24 +439,28 @@ export function AppProvider({ children }) {
     showToast('Shift ditutup & selisih kas dihitung.');
   };
 
-  const recordRestock = ({ ingredientId, buyQty, buyPricePerUnit, notes: rstNotes }) => {
+  const recordRestock = ({ ingredientId, buyQty, buyUnit, conversionFactor, buyPricePerUnit, notes: rstNotes }) => {
     const ing = ingredientsMap[ingredientId];
     if (!ing) return;
-    const wac = calcWeightedAverageRestock({ currentStock: ing.stock, currentUnitCost: ing.unitCost, buyQty, buyPricePerUnit, conversionFactor: ing.conversionFactor });
+    const usedUnit = buyUnit || ing.buyUnit;
+    const usedFactor = Number(conversionFactor) > 0 ? Number(conversionFactor) : ing.conversionFactor;
+    const wac = calcWeightedAverageRestock({ currentStock: ing.stock, currentUnitCost: ing.unitCost, buyQty, buyPricePerUnit, conversionFactor: usedFactor });
     const updatedIng = { ...ing, stock: Number(wac.newStock.toFixed(4)), unitCost: wac.newUnitCost, buyPrice: Math.round(wac.newUnitCost * ing.conversionFactor) };
     setIngredients((prev) => prev.map((i) => (i.id === ing.id ? updatedIng : i)));
     persistRemote('ingredients', { id: updatedIng.id, name: updatedIng.name, category: updatedIng.category, buy_price: updatedIng.buyPrice, buy_unit: updatedIng.buyUnit, use_unit: updatedIng.useUnit, conversion_factor: updatedIng.conversionFactor, unit_cost: updatedIng.unitCost, stock: updatedIng.stock, min_stock: updatedIng.minStock, updated_at: new Date().toISOString() });
-    const newRst = { id: `rst-${Date.now()}`, ingredientId: ing.id, ingredientName: ing.name, buyQty: Number(buyQty), buyUnit: ing.buyUnit, buyPricePerUnit: Number(buyPricePerUnit), addedUseQty: wac.addedUseQty, oldUnitCost: ing.unitCost, newUnitCost: wac.newUnitCost, totalSpend: wac.totalSpend, notes: rstNotes || '', createdAt: new Date().toISOString() };
+    const newRst = { id: `rst-${Date.now()}`, ingredientId: ing.id, ingredientName: ing.name, buyQty: Number(buyQty), buyUnit: usedUnit, conversionFactor: usedFactor, buyPricePerUnit: Number(buyPricePerUnit), addedUseQty: wac.addedUseQty, oldUnitCost: ing.unitCost, newUnitCost: wac.newUnitCost, totalSpend: wac.totalSpend, notes: rstNotes || '', createdAt: new Date().toISOString() };
     setRestocks((prev) => [newRst, ...prev]);
-    showToast(`Restock ${ing.name} dicatat & HPP WAC diperbarui.`);
+    showToast(`Restock ${ing.name} (+${buyQty} ${usedUnit}) dicatat & HPP WAC diperbarui.`);
   };
 
-  const updateRestock = ({ id, buyQty, buyPricePerUnit, notes: rstNotes }) => {
+  const updateRestock = ({ id, buyQty, buyUnit, conversionFactor, buyPricePerUnit, notes: rstNotes }) => {
     const oldRst = restocks.find((r) => r.id === id);
     if (!oldRst) return;
     const ing = ingredientsMap[oldRst.ingredientId];
     const qtyNum = Number(buyQty) || 0;
     const priceNum = Number(buyPricePerUnit) || 0;
+    const usedUnit = buyUnit || oldRst.buyUnit || ing?.buyUnit;
+    const usedFactor = Number(conversionFactor) > 0 ? Number(conversionFactor) : (oldRst.conversionFactor || ing?.conversionFactor || 1);
     const totalSpend = qtyNum * priceNum;
     let newAddedUseQty = oldRst.addedUseQty;
     let newUnitCost = oldRst.newUnitCost;
@@ -464,7 +468,7 @@ export function AppProvider({ children }) {
     if (ing) {
       const baseStock = Math.max(0, Number(ing.stock) - (Number(oldRst.addedUseQty) || 0));
       const baseCost = Number(oldRst.oldUnitCost) || Number(ing.unitCost) || 0;
-      const wac = calcWeightedAverageRestock({ currentStock: baseStock, currentUnitCost: baseCost, buyQty: qtyNum, buyPricePerUnit: priceNum, conversionFactor: ing.conversionFactor });
+      const wac = calcWeightedAverageRestock({ currentStock: baseStock, currentUnitCost: baseCost, buyQty: qtyNum, buyPricePerUnit: priceNum, conversionFactor: usedFactor });
       newAddedUseQty = wac.addedUseQty;
       newUnitCost = wac.newUnitCost;
       const updatedIng = { ...ing, stock: Number(wac.newStock.toFixed(4)), unitCost: wac.newUnitCost, buyPrice: Math.round(wac.newUnitCost * ing.conversionFactor) };
@@ -472,7 +476,7 @@ export function AppProvider({ children }) {
       persistRemote('ingredients', { id: updatedIng.id, name: updatedIng.name, category: updatedIng.category, buy_price: updatedIng.buyPrice, buy_unit: updatedIng.buyUnit, use_unit: updatedIng.useUnit, conversion_factor: updatedIng.conversionFactor, unit_cost: updatedIng.unitCost, stock: updatedIng.stock, min_stock: updatedIng.minStock, updated_at: new Date().toISOString() });
     }
 
-    setRestocks((prev) => prev.map((r) => (r.id === id ? { ...r, buyQty: qtyNum, buyPricePerUnit: priceNum, addedUseQty: newAddedUseQty, newUnitCost, totalSpend, notes: rstNotes ?? r.notes } : r)));
+    setRestocks((prev) => prev.map((r) => (r.id === id ? { ...r, buyQty: qtyNum, buyUnit: usedUnit, conversionFactor: usedFactor, buyPricePerUnit: priceNum, addedUseQty: newAddedUseQty, newUnitCost, totalSpend, notes: rstNotes ?? r.notes } : r)));
     showToast('Riwayat restock & stok berhasil diperbarui.');
   };
 

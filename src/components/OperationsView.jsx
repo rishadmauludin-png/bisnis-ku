@@ -3,6 +3,7 @@ import { ArrowDownCircle, Edit3, History, PlusCircle, Receipt, Trash2, Wallet } 
 import { useApp } from '../context/AppContext';
 import {
   calcWeightedAverageRestock,
+  getConversionFactor,
   formatNumber,
   formatRupiah,
   formatUnitCost
@@ -29,7 +30,10 @@ export default function OperationsView() {
 
   // Form Restock
   const [ingId, setIngId] = useState(ingredients[0]?.id || '');
+  const RESTOCK_UNITS = ['kg', 'gram', 'ons', 'liter', 'ml', 'pcs', 'pack', 'ikat', 'box', 'dus', 'botol', 'sachet', 'lusin'];
   const [buyQty, setBuyQty] = useState(1);
+  const [restockUnit, setRestockUnit] = useState(ingredients[0]?.buyUnit || 'kg');
+  const [customFactor, setCustomFactor] = useState(ingredients[0]?.conversionFactor || 1000);
   const [buyPricePerUnit, setBuyPricePerUnit] = useState(ingredients[0]?.buyPrice || 0);
   const [restockNotes, setRestockNotes] = useState('');
   const [editingRestockId, setEditingRestockId] = useState(null);
@@ -43,6 +47,18 @@ export default function OperationsView() {
   const [editingExpId, setEditingExpId] = useState(null);
 
   const selectedIng = ingredientsMap[ingId];
+  const isAutoUnit = (u, useU) =>
+    u === useU ||
+    (u === 'kg' && useU === 'gram') ||
+    (u === 'ons' && useU === 'gram') ||
+    (u === 'liter' && useU === 'ml') ||
+    (u === 'lusin' && useU === 'pcs');
+
+  const effectiveFactor = useMemo(() => {
+    if (!selectedIng) return 1;
+    return getConversionFactor(restockUnit, selectedIng.useUnit, customFactor);
+  }, [selectedIng, restockUnit, customFactor]);
+
   const wacPreview = useMemo(() => {
     if (!selectedIng) return null;
     return calcWeightedAverageRestock({
@@ -50,20 +66,20 @@ export default function OperationsView() {
       currentUnitCost: selectedIng.unitCost,
       buyQty,
       buyPricePerUnit,
-      conversionFactor: selectedIng.conversionFactor
+      conversionFactor: effectiveFactor
     });
-  }, [selectedIng, buyQty, buyPricePerUnit]);
+  }, [selectedIng, buyQty, buyPricePerUnit, effectiveFactor]);
 
   const handleRestockSubmit = (e) => {
     e.preventDefault();
     if (editingRestockId) {
-      updateRestock({ id: editingRestockId, buyQty, buyPricePerUnit, notes: restockNotes });
+      updateRestock({ id: editingRestockId, buyQty, buyUnit: restockUnit, conversionFactor: effectiveFactor, buyPricePerUnit, notes: restockNotes });
       setEditingRestockId(null);
       setRestockNotes('');
       return;
     }
     if (!ingId) return;
-    recordRestock({ ingredientId: ingId, buyQty, buyPricePerUnit, notes: restockNotes });
+    recordRestock({ ingredientId: ingId, buyQty, buyUnit: restockUnit, conversionFactor: effectiveFactor, buyPricePerUnit, notes: restockNotes });
     setRestockNotes('');
   };
 
@@ -71,6 +87,8 @@ export default function OperationsView() {
     setEditingRestockId(r.id);
     setIngId(r.ingredientId || '');
     setBuyQty(r.buyQty);
+    setRestockUnit(r.buyUnit || ingredientsMap[r.ingredientId]?.buyUnit || 'kg');
+    setCustomFactor(r.conversionFactor || ingredientsMap[r.ingredientId]?.conversionFactor || 1);
     setBuyPricePerUnit(r.buyPricePerUnit);
     setRestockNotes(r.notes || '');
   };
@@ -185,7 +203,11 @@ export default function OperationsView() {
                 onChange={(e) => {
                   const id = e.target.value;
                   setIngId(id);
-                  if (ingredientsMap[id]) setBuyPricePerUnit(ingredientsMap[id].buyPrice);
+                  if (ingredientsMap[id]) {
+                    setBuyPricePerUnit(ingredientsMap[id].buyPrice);
+                    setRestockUnit(ingredientsMap[id].buyUnit || 'kg');
+                    setCustomFactor(ingredientsMap[id].conversionFactor || 1);
+                  }
                 }}
                 disabled={Boolean(editingRestockId)} className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white disabled:opacity-60"
               >
@@ -197,15 +219,36 @@ export default function OperationsView() {
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Jumlah Beli ({selectedIng?.buyUnit})
+                  Satuan Beli
+                </label>
+                <select
+                  value={restockUnit}
+                  onChange={(e) => {
+                    const nextU = e.target.value;
+                    setRestockUnit(nextU);
+                    if (selectedIng) {
+                      const autoF = getConversionFactor(nextU, selectedIng.useUnit, customFactor);
+                      setCustomFactor(autoF);
+                    }
+                  }}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm bg-white font-semibold"
+                >
+                  {RESTOCK_UNITS.map((u) => (
+                    <option key={u} value={u}>{u}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Jumlah Beli ({restockUnit})
                 </label>
                 <input
                   required
                   type="number"
-                  min="0.1"
+                  min="0.01"
                   step="any"
                   value={buyQty}
                   onChange={(e) => setBuyQty(e.target.value)}
@@ -214,7 +257,7 @@ export default function OperationsView() {
               </div>
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Harga Beli Baru / {selectedIng?.buyUnit}
+                  Harga / {restockUnit}
                 </label>
                 <input
                   required
@@ -226,6 +269,24 @@ export default function OperationsView() {
                 />
               </div>
             </div>
+
+            {selectedIng && !isAutoUnit(restockUnit, selectedIng.useUnit) && (
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Isi per 1 {restockUnit} (dalam {selectedIng.useUnit})
+                </label>
+                <input
+                  required
+                  type="number"
+                  min="0.01"
+                  step="any"
+                  value={customFactor}
+                  onChange={(e) => setCustomFactor(e.target.value)}
+                  placeholder={`Contoh: 500 (${selectedIng.useUnit})`}
+                  className="w-full px-3 py-2 border border-slate-300 rounded-xl text-sm"
+                />
+              </div>
+            )}
 
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">Catatan (Opsional)</label>

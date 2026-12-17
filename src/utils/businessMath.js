@@ -28,9 +28,11 @@ export function formatNumber(num, decimals = 2) {
  * Mengembalikan faktor konversi otomatis atau manual dari satuan beli ke satuan pakai
  */
 export function getConversionFactor(buyUnit, useUnit, customPackContent = 1) {
+  if (buyUnit === useUnit) return 1;
   if (buyUnit === 'kg' && useUnit === 'gram') return 1000;
+  if (buyUnit === 'ons' && useUnit === 'gram') return 100;
   if (buyUnit === 'liter' && useUnit === 'ml') return 1000;
-  if (buyUnit === 'pcs' && useUnit === 'pcs') return 1;
+  if (buyUnit === 'lusin' && useUnit === 'pcs') return 12;
   const parsed = Number(customPackContent);
   return parsed > 0 ? parsed : 1;
 }
