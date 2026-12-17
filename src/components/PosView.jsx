@@ -28,6 +28,9 @@ export default function PosView({ preloadedOrder, clearPreloadedOrder }) {
     vouchers,
     taxAndDiscount,
     transactions,
+    outlets,
+    activeOutletId,
+    setActiveOutletId,
     processCheckout,
     createOrder
   } = useApp();
@@ -63,7 +66,7 @@ export default function PosView({ preloadedOrder, clearPreloadedOrder }) {
     }
   }, [preloadedOrder]);
 
-  const activeProducts = useMemo(() => products.filter((p) => p.isActive), [products]);
+  const activeProducts = useMemo(() => products.filter((p) => p.isActive && (!p.outletIds || p.outletIds.length === 0 || p.outletIds.includes(activeOutletId))), [products, activeOutletId]);
   const categories = useMemo(() => ['Semua', '🔥 Terlaris', ...Array.from(new Set(activeProducts.map((p) => p.category)))], [activeProducts]);
   const [viewMode, setViewMode] = useState('grid');
   const soldCounts = useMemo(() => {

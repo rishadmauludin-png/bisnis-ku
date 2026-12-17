@@ -37,7 +37,7 @@ function MainApp() {
   if (!user) return <LoginView />;
 
   const isAdmin = user.role === 'admin';
-  const cashierAllowed = ['pos', 'tables', 'kds', 'shift-voucher', 'operations'];
+  const cashierAllowed = ['pos', 'tables', 'kds', 'shift-voucher', 'attendance', 'operations'];
   const safeTab = !isAdmin && !cashierAllowed.includes(activeTab) ? 'pos' : activeTab;
 
   const handlePayOrderInPos = (order) => {
@@ -58,6 +58,7 @@ function MainApp() {
       {safeTab === 'customers' && isAdmin && <CustomerAndDebtView />}
       {safeTab === 'finance-notes' && isAdmin && <FinanceNotesView />}
       {safeTab === 'staff-outlet' && isAdmin && <StaffAndOutletView />}
+      {safeTab === 'attendance' && <StaffAndOutletView isCashierView={!isAdmin} />}
       {safeTab === 'operations' && <OperationsView />}
       {safeTab === 'reports' && isAdmin && <ReportsView />}
       {safeTab === 'settings' && isAdmin && <SettingsView />}

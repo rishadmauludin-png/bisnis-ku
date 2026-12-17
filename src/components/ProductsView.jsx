@@ -19,13 +19,15 @@ const EMPTY_PRODUCT = {
   icon: '🍽️',
   imageUrl: '',
   isActive: true,
+  outletIds: [],
   recipe: []
 };
 
 export default function ProductsView() {
-  const { products, ingredients, ingredientsMap, saveProduct, deleteProduct } = useApp();
+  const { products, ingredients, ingredientsMap, outlets, activeOutletId, saveProduct, deleteProduct } = useApp();
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState(EMPTY_PRODUCT);
+  const [filterOutlet, setFilterOutlet] = useState('all');
 
   const openAdd = () => {
     setForm({
@@ -36,7 +38,7 @@ export default function ProductsView() {
   };
 
   const openEdit = (prod) => {
-    setForm({ ...prod, recipe: prod.recipe ? [...prod.recipe] : [] });
+    setForm({ ...prod, outletIds: Array.isArray(prod.outletIds) ? [...prod.outletIds] : [], recipe: prod.recipe ? [...prod.recipe] : [] });
     setModalOpen(true);
   };
 
@@ -86,6 +88,7 @@ export default function ProductsView() {
       icon: form.icon || '🍽️',
       imageUrl: form.imageUrl || '',
       isActive: Boolean(form.isActive),
+      outletIds: Array.isArray(form.outletIds) ? form.outletIds : [],
       recipe: form.recipe.filter((r) => r.ingredientId && Number(r.qty) > 0)
     });
     setModalOpen(false);
@@ -112,8 +115,31 @@ export default function ProductsView() {
         </button>
       </div>
 
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          onClick={() => setFilterOutlet('all')}
+          className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${filterOutlet === 'all' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+        >
+          Semua Cabang ({products.length})
+        </button>
+        {outlets.map((o) => {
+          const count = products.filter((p) => !p.outletIds || p.outletIds.length === 0 || p.outletIds.includes(o.id)).length;
+          return (
+            <button
+              key={o.id}
+              onClick={() => setFilterOutlet(o.id)}
+              className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition ${filterOutlet === o.id ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}`}
+            >
+              {o.name} ({count})
+            </button>
+          );
+        })}
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-        {products.map((prod) => {
+        {products
+          .filter((p) => filterOutlet === 'all' || !p.outletIds || p.outletIds.length === 0 || p.outletIds.includes(filterOutlet))
+          .map((prod) => {
           const hpp = calcProductHPP(prod, ingredientsMap);
           const badge = getMarginBadge(hpp.marginPercent);
           return (
@@ -129,6 +155,11 @@ export default function ProductsView() {
                       <h3 className="font-bold text-slate-900">{prod.name}</h3>
                       <p className="text-xs text-slate-500">
                         {prod.category} • {prod.isActive ? 'Aktif' : 'Nonaktif'}
+                      </p>
+                      <p className="text-[11px] font-semibold text-emerald-700 mt-0.5">
+                        {!prod.outletIds || prod.outletIds.length === 0
+                          ? 'Semua Cabang'
+                          : prod.outletIds.map((id) => outlets.find((o) => o.id === id)?.name).filter(Boolean).join(', ') || 'Cabang Khusus'}
                       </p>
                     </div>
                   </div>
@@ -339,6 +370,45 @@ export default function ProductsView() {
                       </button>
                     ))}
                   </div>
+                </div>
+
+                <div className="space-y-2 bg-slate-50 border border-slate-200 rounded-xl p-3">
+                  <div className="flex items-center justify-between">
+                    <label className="text-xs font-bold text-slate-700">Ketersediaan Menu per Cabang</label>
+                    <button
+                      type="button"
+                      onClick={() => setForm((prev) => ({ ...prev, outletIds: [] }))}
+                      className={`text-[11px] font-semibold px-2 py-0.5 rounded-lg border ${(!form.outletIds || form.outletIds.length === 0) ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-600 border-slate-300'}`}
+                    >
+                      Semua Cabang
+                    </button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {outlets.map((o) => {
+                      const checked = Array.isArray(form.outletIds) && form.outletIds.includes(o.id);
+                      return (
+                        <label key={o.id} className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border cursor-pointer ${checked ? 'bg-emerald-50 border-emerald-500 text-emerald-800 font-semibold' : 'bg-white border-slate-200 text-slate-700'}`}>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={(e) => {
+                              setForm((prev) => {
+                                const current = Array.isArray(prev.outletIds) ? prev.outletIds : [];
+                                return {
+                                  ...prev,
+                                  outletIds: e.target.checked
+                                    ? [...current, o.id]
+                                    : current.filter((id) => id !== o.id)
+                                };
+                              });
+                            }}
+                          />
+                          {o.name}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[11px] text-slate-500">Biarkan tidak dicentang (Semua Cabang) jika menu dijual di semua outlet.</p>
                 </div>
 
                 <label className="flex items-center gap-2 text-sm text-slate-700">

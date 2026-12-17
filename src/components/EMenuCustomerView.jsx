@@ -4,12 +4,12 @@ import { useApp } from '../context/AppContext';
 import { formatRupiah } from '../utils/businessMath';
 
 export default function EMenuCustomerView({ tableInfo, onBackToAdmin }) {
-  const { products, storeSettings, createOrder } = useApp();
+  const { products, storeSettings, activeOutletId, createOrder } = useApp();
   const [cart, setCart] = useState([]);
   const [customerName, setCustomerName] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const activeProducts = products.filter((p) => p.isActive);
+  const activeProducts = products.filter((p) => p.isActive && (!p.outletIds || p.outletIds.length === 0 || p.outletIds.includes(activeOutletId)));
 
   const addItem = (p) => {
     setCart((prev) => {

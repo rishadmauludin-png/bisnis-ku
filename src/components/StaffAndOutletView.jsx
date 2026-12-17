@@ -3,7 +3,7 @@ import { Building2, Clock, HelpCircle, LogIn, LogOut, Plus, UserCheck } from 'lu
 import { useApp } from '../context/AppContext';
 import { formatRupiah } from '../utils/businessMath';
 
-export default function StaffAndOutletView() {
+export default function StaffAndOutletView({ isCashierView = false }) {
   const {
     user,
     transactions,
@@ -49,9 +49,13 @@ export default function StaffAndOutletView() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-xl font-bold text-slate-900">Multi Kasir, Absensi Staf, Multi Outlet & QnA</h1>
+        <h1 className="text-xl font-bold text-slate-900">
+          {isCashierView ? 'Absensi Staf & Pilih Cabang' : 'Multi Kasir, Absensi Staf, Multi Outlet & QnA'}
+        </h1>
         <p className="text-sm text-slate-500">
-          Pantau performa per kasir, catat absensi masuk/pulang staf, kelola cabang outlet, dan panduan penggunaan.
+          {isCashierView
+            ? 'Catat absensi masuk/pulang (Clock In / Out) dan pilih cabang outlet tempat Anda bertugas.'
+            : 'Pantau performa per kasir, catat absensi masuk/pulang staf, kelola cabang outlet, dan panduan penggunaan.'}
         </p>
       </div>
 
@@ -88,7 +92,7 @@ export default function StaffAndOutletView() {
                       {a.isLate && <span className="bg-red-100 text-red-700 px-2 py-0.5 rounded-full ml-1">Terlambat</span>}
                     </p>
                     <p className="text-slate-500">
-                      Masuk: {new Date(a.clockIn).toLocaleTimeString('id-ID')}
+                      {a.outletName ? `${a.outletName} • ` : ''}Masuk: {new Date(a.clockIn).toLocaleTimeString('id-ID')}
                       {a.clockOut ? ` • Pulang: ${new Date(a.clockOut).toLocaleTimeString('id-ID')}` : ''}
                     </p>
                   </div>
@@ -107,6 +111,7 @@ export default function StaffAndOutletView() {
         </div>
 
         {/* Laporan Per Kasir */}
+        {!isCashierView && (
         <div className="lg:col-span-6 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <h2 className="font-bold text-slate-900 flex items-center gap-2">
             <UserCheck className="w-5 h-5 text-emerald-600" />
@@ -125,17 +130,21 @@ export default function StaffAndOutletView() {
           </div>
         </div>
 
+        )}
+
         {/* Multi Outlet */}
         <div className="lg:col-span-6 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-4">
           <h2 className="font-bold text-slate-900 flex items-center gap-2">
             <Building2 className="w-5 h-5 text-emerald-600" />
-            Multi Outlet / Cabang
+            {isCashierView ? 'Pilih Cabang Outlet Aktif' : 'Multi Outlet / Cabang'}
           </h2>
+          {!isCashierView && (
           <form onSubmit={handleAddOutlet} className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input required value={outletName} onChange={(e) => setOutletName(e.target.value)} placeholder="Nama Cabang" className="px-3 py-2 border rounded-xl text-xs" />
             <input value={outletAddr} onChange={(e) => setOutletAddr(e.target.value)} placeholder="Alamat" className="px-3 py-2 border rounded-xl text-xs" />
             <button type="submit" className="bg-emerald-600 text-white font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-1"><Plus className="w-3.5 h-3.5" /> Tambah</button>
           </form>
+          )}
           <div className="space-y-2">
             {outlets.map((o) => (
               <button
@@ -156,6 +165,7 @@ export default function StaffAndOutletView() {
         </div>
 
         {/* Tanya Jawab (QnA) & Tutorial */}
+        {!isCashierView && (
         <div className="lg:col-span-6 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
           <h2 className="font-bold text-slate-900 flex items-center gap-2">
             <HelpCircle className="w-5 h-5 text-emerald-600" />
@@ -176,6 +186,7 @@ export default function StaffAndOutletView() {
             </div>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

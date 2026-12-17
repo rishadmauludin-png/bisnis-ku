@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   BarChart3,
   ChefHat,
+  Clock,
   Download,
   Flame,
   Grid,
@@ -87,6 +88,7 @@ export default function Layout({ activeTab, setActiveTab, children }) {
         { id: 'pos', label: 'Kasir POS', icon: ShoppingCart },
         { id: 'tables', label: 'Meja & QR', icon: Grid },
         { id: 'kds', label: 'Dapur (KDS)', icon: Flame, badge: activeOrdersCount },
+        { id: 'attendance', label: 'Absen', icon: Clock },
         { id: 'shift-voucher', label: 'Shift Kas', icon: Ticket },
         { id: 'operations', label: 'Riwayat', icon: Wallet }
       ];
@@ -99,7 +101,13 @@ export default function Layout({ activeTab, setActiveTab, children }) {
         { id: 'kds', label: 'Pesanan', icon: Flame, badge: activeOrdersCount },
         { id: 'settings', label: 'Pengaturan', icon: Settings }
       ]
-    : navItems;
+    : [
+        { id: 'pos', label: 'Kasir', icon: ShoppingCart, primary: true },
+        { id: 'tables', label: 'Meja', icon: Grid },
+        { id: 'kds', label: 'Dapur', icon: Flame, badge: activeOrdersCount },
+        { id: 'attendance', label: 'Absen', icon: Clock },
+        { id: 'shift-voucher', label: 'Shift', icon: Ticket }
+      ];
 
   return (
     <div className={`min-h-screen flex flex-col md:flex-row ${isDark ? 'bg-slate-900 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
@@ -124,7 +132,7 @@ export default function Layout({ activeTab, setActiveTab, children }) {
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
           </div>
-          {isAdmin && outlets.length > 0 && (
+          {outlets.length > 0 && (
             <select
               value={activeOutletId}
               onChange={(e) => setActiveOutletId(e.target.value)}
@@ -201,7 +209,7 @@ export default function Layout({ activeTab, setActiveTab, children }) {
           <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0"><Store className="w-4 h-4" /></div>
           <div className="min-w-0">
             <h1 className="font-bold text-sm truncate">{storeSettings.storeName}</h1>
-            <p className="text-[11px] text-slate-500">{isOnline ? 'Online' : 'Offline'} • {isAdmin ? 'Admin' : 'Kasir'}</p>
+            <p className="text-[11px] text-slate-500 truncate">{isOnline ? 'Online' : 'Offline'} • {outlets.find((o) => o.id === activeOutletId)?.name || 'Utama'}</p>
           </div>
         </div>
         <div className="flex items-center gap-1">
