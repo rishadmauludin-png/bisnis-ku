@@ -147,34 +147,45 @@ export function AppProvider({ children }) {
   const fetchCloudData = async () => {
     if (!supabase || !user || user.isDemo || !navigator.onLine) return;
     try {
-      const [ingRes, prodRes, txRes, expRes, tblRes, ordRes, vocRes, shfRes, mutRes, setRes] = await Promise.all([
+      const [ingRes, prodRes, txRes, rstRes, expRes, tblRes, ordRes, vocRes, shfRes, mutRes, outRes, attRes, setRes] = await Promise.all([
         supabase.from('ingredients').select('*').order('updated_at', { ascending: false }),
         supabase.from('products').select('*').order('updated_at', { ascending: false }),
         supabase.from('transactions').select('*').order('created_at', { ascending: false }),
+        supabase.from('restocks').select('*').order('created_at', { ascending: false }),
         supabase.from('expenses').select('*').order('created_at', { ascending: false }),
         supabase.from('dining_tables').select('*').order('name'),
         supabase.from('orders').select('*').order('created_at', { ascending: false }),
         supabase.from('vouchers').select('*').order('created_at', { ascending: false }),
         supabase.from('cash_shifts').select('*').order('opened_at', { ascending: false }),
         supabase.from('stock_mutations').select('*').order('created_at', { ascending: false }),
+        supabase.from('outlets').select('*').order('created_at', { ascending: true }),
+        supabase.from('attendance').select('*').order('clock_in', { ascending: false }),
         supabase.from('store_settings').select('*').eq('id', 1).maybeSingle()
       ]);
 
       if (ingRes.data?.length) setIngredients(ingRes.data.map((r) => ({ id: r.id, name: r.name, category: r.category, buyPrice: Number(r.buy_price), buyUnit: r.buy_unit, useUnit: r.use_unit, conversionFactor: Number(r.conversion_factor), unitCost: Number(r.unit_cost), stock: Number(r.stock), minStock: Number(r.min_stock) })));
       if (prodRes.data?.length) {
         const outletMap = readStorage('kasirhpp_product_outlets', {});
-        setProducts(prodRes.data.map((r) => ({
-          id: r.id,
-          name: r.name,
-          category: r.category,
-          sellPrice: Number(r.sell_price),
-          overheadCost: Number(r.overhead_cost),
-          icon: r.icon || '🍽️',
-          imageUrl: r.image_url || '',
-          isActive: Boolean(r.is_active),
-          recipe: r.recipe || [],
-          outletIds: Array.isArray(r.outlet_ids) && r.outlet_ids.length > 0 ? r.outlet_ids : (outletMap[r.id]?.length ? outletMap[r.id] : [outlets[0]?.id || 'out-1'])
-        })));
+        const firstOutletId = (outRes?.data?.length ? outRes.data[0].id : outlets[0]?.id) || 'out-1';
+        setProducts(prodRes.data.map((r) => {
+          const resolvedOutlets = Array.isArray(r.outlet_ids) && r.outlet_ids.length > 0
+            ? r.outlet_ids
+            : (outletMap[r.id]?.length ? outletMap[r.id] : [firstOutletId]);
+          outletMap[r.id] = resolvedOutlets;
+          return {
+            id: r.id,
+            name: r.name,
+            category: r.category,
+            sellPrice: Number(r.sell_price),
+            overheadCost: Number(r.overhead_cost),
+            icon: r.icon || '🍽️',
+            imageUrl: r.image_url || '',
+            isActive: Boolean(r.is_active),
+            recipe: r.recipe || [],
+            outletIds: resolvedOutlets
+          };
+        }));
+        writeStorage('kasirhpp_product_outlets', outletMap);
       }
       if (txRes.data?.length) setTransactions(txRes.data.map((r) => ({ id: r.id, invoiceNo: r.invoice_no, createdAt: r.created_at, cashierName: r.cashier_name, items: r.items || [], subtotal: Number(r.subtotal), discountType: r.discount_type, discountValue: Number(r.discount_value), discountAmount: Number(r.discount_amount), extraFee: Number(r.extra_fee), total: Number(r.total), totalHpp: Number(r.total_hpp), grossProfit: Number(r.gross_profit), paymentMethod: r.payment_method, cashReceived: Number(r.cash_received), changeAmount: Number(r.change_amount) })));
       if (expRes.data?.length) setExpenses(expRes.data.map((r) => ({ id: r.id, title: r.title, category: r.category, amount: Number(r.amount), expenseDate: r.expense_date, notes: r.notes || '', createdAt: r.created_at })));
@@ -182,7 +193,12 @@ export function AppProvider({ children }) {
       if (ordRes.data?.length) setOrders(ordRes.data.map((r) => ({ id: r.id, source: r.source, tableId: r.table_id, tableName: r.table_name, customerName: r.customer_name, items: r.items || [], total: Number(r.total), kdsStatus: r.kds_status, paymentStatus: r.payment_status, createdAt: r.created_at })));
       if (vocRes.data?.length) setVouchers(vocRes.data.map((r) => ({ id: r.id, code: r.code, discountType: r.discount_type, discountValue: Number(r.discount_value), validUntil: r.valid_until, usageCount: r.usage_count, isActive: Boolean(r.is_active) })));
       if (shfRes.data?.length) setShifts(shfRes.data.map((r) => ({ id: r.id, cashierName: r.cashier_name, openedAt: r.opened_at, closedAt: r.closed_at, openingCash: Number(r.opening_cash), expectedCash: Number(r.expected_cash), actualCash: Number(r.actual_cash), difference: Number(r.difference), status: r.status, notes: r.notes || '' })));
+      if (rstRes.data?.length) setRestocks(rstRes.data.map((r) => ({ id: r.id, ingredientId: r.ingredient_id, ingredientName: r.ingredient_name, buyQty: Number(r.buy_qty), buyUnit: r.buy_unit, buyPricePerUnit: Number(r.buy_price_per_unit), addedUseQty: Number(r.added_use_qty), oldUnitCost: Number(r.old_unit_cost), newUnitCost: Number(r.new_unit_cost), totalSpend: Number(r.total_spend), notes: r.notes || '', createdAt: r.created_at })));
       if (mutRes.data?.length) setMutations(mutRes.data.map((r) => ({ id: r.id, ingredientId: r.ingredient_id, ingredientName: r.ingredient_name, mutationType: r.mutation_type, qtyChange: Number(r.qty_change), beforeStock: Number(r.before_stock), afterStock: Number(r.after_stock), notes: r.notes || '', createdAt: r.created_at })));
+      if (outRes.data?.length) {
+        setOutlets(outRes.data.map((r) => ({ id: r.id, name: r.name, address: r.address || '' })));
+      }
+      if (attRes.data?.length) setAttendance(attRes.data.map((r) => ({ id: r.id, staffName: r.staff_name, outletId: r.outlet_id, outletName: r.outlet_name || '', clockIn: r.clock_in, clockOut: r.clock_out, isLate: Boolean(r.is_late) })));
       if (setRes.data) setStoreSettings({ id: 1, storeName: setRes.data.store_name, address: setRes.data.address, whatsapp: setRes.data.whatsapp, receiptFooter: setRes.data.receipt_footer, logoUrl: setRes.data.logo_url || '' });
     } catch {}
   };
@@ -219,6 +235,10 @@ export function AppProvider({ children }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'vouchers' }, () => fetchCloudData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'cash_shifts' }, () => fetchCloudData())
       .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_mutations' }, () => fetchCloudData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'restocks' }, () => fetchCloudData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, () => fetchCloudData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'outlets' }, () => fetchCloudData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, () => fetchCloudData())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
   }, [user]);
@@ -287,7 +307,7 @@ export function AppProvider({ children }) {
     writeStorage('kasirhpp_product_outlets', outletMap);
     const normalized = { ...prod, outletIds: outletMap[prod.id] };
     setProducts((prev) => prev.some((p) => p.id === normalized.id) ? prev.map((p) => (p.id === normalized.id ? normalized : p)) : [normalized, ...prev]);
-    persistRemote('products', { id: normalized.id, name: normalized.name, category: normalized.category, sell_price: normalized.sellPrice, overhead_cost: normalized.overheadCost, icon: normalized.icon, image_url: normalized.imageUrl || '', is_active: normalized.isActive, recipe: normalized.recipe, updated_at: new Date().toISOString() });
+    persistRemote('products', { id: normalized.id, name: normalized.name, category: normalized.category, sell_price: normalized.sellPrice, overhead_cost: normalized.overheadCost, icon: normalized.icon, image_url: normalized.imageUrl || '', is_active: normalized.isActive, recipe: normalized.recipe, outlet_ids: normalized.outletIds, updated_at: new Date().toISOString() });
     showToast('Produk & resep berhasil disimpan.');
   };
 
@@ -450,6 +470,7 @@ export function AppProvider({ children }) {
     persistRemote('ingredients', { id: updatedIng.id, name: updatedIng.name, category: updatedIng.category, buy_price: updatedIng.buyPrice, buy_unit: updatedIng.buyUnit, use_unit: updatedIng.useUnit, conversion_factor: updatedIng.conversionFactor, unit_cost: updatedIng.unitCost, stock: updatedIng.stock, min_stock: updatedIng.minStock, updated_at: new Date().toISOString() });
     const newRst = { id: `rst-${Date.now()}`, ingredientId: ing.id, ingredientName: ing.name, buyQty: Number(buyQty), buyUnit: usedUnit, conversionFactor: usedFactor, buyPricePerUnit: Number(buyPricePerUnit), addedUseQty: wac.addedUseQty, oldUnitCost: ing.unitCost, newUnitCost: wac.newUnitCost, totalSpend: wac.totalSpend, notes: rstNotes || '', createdAt: new Date().toISOString() };
     setRestocks((prev) => [newRst, ...prev]);
+    persistRemote('restocks', { id: newRst.id, ingredient_id: newRst.ingredientId, ingredient_name: newRst.ingredientName, buy_qty: newRst.buyQty, buy_unit: newRst.buyUnit, buy_price_per_unit: newRst.buyPricePerUnit, added_use_qty: newRst.addedUseQty, old_unit_cost: newRst.oldUnitCost, new_unit_cost: newRst.newUnitCost, total_spend: newRst.totalSpend, notes: newRst.notes, created_at: newRst.createdAt });
     showToast(`Restock ${ing.name} (+${buyQty} ${usedUnit}) dicatat & HPP WAC diperbarui.`);
   };
 
@@ -476,7 +497,9 @@ export function AppProvider({ children }) {
       persistRemote('ingredients', { id: updatedIng.id, name: updatedIng.name, category: updatedIng.category, buy_price: updatedIng.buyPrice, buy_unit: updatedIng.buyUnit, use_unit: updatedIng.useUnit, conversion_factor: updatedIng.conversionFactor, unit_cost: updatedIng.unitCost, stock: updatedIng.stock, min_stock: updatedIng.minStock, updated_at: new Date().toISOString() });
     }
 
-    setRestocks((prev) => prev.map((r) => (r.id === id ? { ...r, buyQty: qtyNum, buyUnit: usedUnit, conversionFactor: usedFactor, buyPricePerUnit: priceNum, addedUseQty: newAddedUseQty, newUnitCost, totalSpend, notes: rstNotes ?? r.notes } : r)));
+    const updatedRst = { ...oldRst, buyQty: qtyNum, buyUnit: usedUnit, conversionFactor: usedFactor, buyPricePerUnit: priceNum, addedUseQty: newAddedUseQty, newUnitCost, totalSpend, notes: rstNotes ?? oldRst.notes };
+    setRestocks((prev) => prev.map((r) => (r.id === id ? updatedRst : r)));
+    persistRemote('restocks', { id: updatedRst.id, ingredient_id: updatedRst.ingredientId, ingredient_name: updatedRst.ingredientName, buy_qty: updatedRst.buyQty, buy_unit: updatedRst.buyUnit, buy_price_per_unit: updatedRst.buyPricePerUnit, added_use_qty: updatedRst.addedUseQty, old_unit_cost: updatedRst.oldUnitCost, new_unit_cost: updatedRst.newUnitCost, total_spend: updatedRst.totalSpend, notes: updatedRst.notes, created_at: updatedRst.createdAt });
     showToast('Riwayat restock & stok berhasil diperbarui.');
   };
 
@@ -493,6 +516,7 @@ export function AppProvider({ children }) {
       }
     }
     setRestocks((prev) => prev.filter((r) => r.id !== id));
+    persistRemote('restocks', null, 'delete', id);
     showToast('Riwayat restock dihapus & stok dikembalikan.', 'info');
   };
 
@@ -550,7 +574,7 @@ export function AppProvider({ children }) {
     const now = new Date();
     const isLate = now.getHours() > 9 || (now.getHours() === 9 && now.getMinutes() > 0);
     const activeOutlet = outlets.find((o) => o.id === activeOutletId);
-    setAttendance((prev) => [{
+    const newAtt = {
       id: `att-${Date.now()}`,
       staffName,
       outletId: activeOutletId,
@@ -558,7 +582,9 @@ export function AppProvider({ children }) {
       clockIn: now.toISOString(),
       clockOut: null,
       isLate
-    }, ...prev]);
+    };
+    setAttendance((prev) => [newAtt, ...prev]);
+    persistRemote('attendance', { id: newAtt.id, staff_name: newAtt.staffName, outlet_id: newAtt.outletId, outlet_name: newAtt.outletName, clock_in: newAtt.clockIn, clock_out: null, is_late: newAtt.isLate, created_at: newAtt.clockIn });
     showToast(`${staffName} berhasil Clock In di ${activeOutlet?.name || 'Cabang Utama'}${isLate ? ' (Terlambat)' : ''}.`);
   };
   const clockOutStaff = (attId) => {
@@ -567,18 +593,26 @@ export function AppProvider({ children }) {
       showToast('Belum waktunya pulang! Jam pulang minimal pukul 21:00 (9 malam).', 'info');
       return false;
     }
+    const targetAtt = attendance.find((a) => a.id === attId);
+    const updatedAtt = targetAtt ? { ...targetAtt, clockOut: now.toISOString(), isEarlyOut: false } : null;
     setAttendance((prev) => prev.map((a) => (a.id === attId ? { ...a, clockOut: now.toISOString(), isEarlyOut: false } : a)));
+    if (updatedAtt) {
+      persistRemote('attendance', { id: updatedAtt.id, staff_name: updatedAtt.staffName, outlet_id: updatedAtt.outletId, outlet_name: updatedAtt.outletName, clock_in: updatedAtt.clockIn, clock_out: updatedAtt.clockOut, is_late: Boolean(updatedAtt.isLate), created_at: updatedAtt.clockIn });
+    }
     showToast('Clock Out berhasil dicatat.');
     return true;
   };
 
   const addOutlet = (name, address) => {
-    setOutlets((prev) => [...prev, { id: `out-${Date.now()}`, name, address }]);
+    const newOut = { id: `out-${Date.now()}`, name, address };
+    setOutlets((prev) => [...prev, newOut]);
+    persistRemote('outlets', { id: newOut.id, name: newOut.name, address: newOut.address || '', created_at: new Date().toISOString() });
     showToast('Cabang/Outlet baru ditambahkan.');
   };
 
   const updateOutlet = (id, name, address) => {
     setOutlets((prev) => prev.map((o) => (o.id === id ? { ...o, name, address } : o)));
+    persistRemote('outlets', { id, name, address: address || '' });
     showToast('Data cabang/outlet berhasil diperbarui.');
   };
 
@@ -589,6 +623,7 @@ export function AppProvider({ children }) {
     }
     const remaining = outlets.filter((o) => o.id !== id);
     setOutlets(remaining);
+    persistRemote('outlets', null, 'delete', id);
     if (activeOutletId === id) setActiveOutletId(remaining[0].id);
     showToast('Cabang/Outlet dihapus.', 'info');
   };

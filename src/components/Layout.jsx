@@ -212,7 +212,16 @@ export default function Layout({ activeTab, setActiveTab, children }) {
             <p className="text-[11px] text-slate-500 truncate">{isOnline ? 'Online' : 'Offline'} • {outlets.find((o) => o.id === activeOutletId)?.name || 'Utama'}</p>
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1.5">
+          {outlets.length > 0 && (
+            <select
+              value={activeOutletId}
+              onChange={(e) => setActiveOutletId(e.target.value)}
+              className={`max-w-[115px] text-[11px] px-2 py-1 rounded-lg border font-semibold ${isDark ? 'bg-slate-900 border-slate-700 text-slate-200' : 'bg-slate-50 border-slate-200 text-slate-700'}`}
+            >
+              {outlets.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+            </select>
+          )}
           <button onClick={() => setTheme(isDark ? 'light' : 'dark')} className="p-2 rounded-lg text-slate-500">
             {isDark ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4" />}
           </button>

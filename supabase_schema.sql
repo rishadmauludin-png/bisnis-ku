@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS public.products (
   image_url TEXT DEFAULT '',
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
   recipe JSONB NOT NULL DEFAULT '[]'::jsonb,
+  outlet_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -150,6 +151,25 @@ CREATE TABLE IF NOT EXISTS public.vouchers (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+
+CREATE TABLE IF NOT EXISTS public.outlets (
+  id TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  address TEXT DEFAULT '',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.attendance (
+  id TEXT PRIMARY KEY,
+  staff_name TEXT NOT NULL,
+  outlet_id TEXT,
+  outlet_name TEXT DEFAULT '',
+  clock_in TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  clock_out TIMESTAMPTZ,
+  is_late BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Realtime & RLS
 ALTER PUBLICATION supabase_realtime ADD TABLE
   public.store_settings,
@@ -162,7 +182,9 @@ ALTER PUBLICATION supabase_realtime ADD TABLE
   public.cash_shifts,
   public.dining_tables,
   public.orders,
-  public.vouchers;
+  public.vouchers,
+  public.outlets,
+  public.attendance;
 
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.store_settings ENABLE ROW LEVEL SECURITY;
@@ -176,6 +198,8 @@ ALTER TABLE public.cash_shifts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.dining_tables ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.vouchers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.outlets ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.attendance ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "Auth all profiles" ON public.profiles FOR SELECT TO authenticated USING (true);
 CREATE POLICY "Auth all store_settings" ON public.store_settings FOR ALL TO authenticated USING (true) WITH CHECK (true);
@@ -189,6 +213,8 @@ CREATE POLICY "Auth all cash_shifts" ON public.cash_shifts FOR ALL TO authentica
 CREATE POLICY "Auth all dining_tables" ON public.dining_tables FOR ALL TO authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "Auth all orders" ON public.orders FOR ALL TO authenticated USING (true) WITH CHECK (true);
 CREATE POLICY "Auth all vouchers" ON public.vouchers FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all outlets" ON public.outlets FOR ALL TO authenticated USING (true) WITH CHECK (true);
+CREATE POLICY "Auth all attendance" ON public.attendance FOR ALL TO authenticated USING (true) WITH CHECK (true);
 -- Akses publik khusus E-Menu QR (pelanggan tanpa login bisa lihat menu & kirim order)
 CREATE POLICY "Anon read products" ON public.products FOR SELECT TO anon USING (is_active = true);
 CREATE POLICY "Anon read store" ON public.store_settings FOR SELECT TO anon USING (true);
