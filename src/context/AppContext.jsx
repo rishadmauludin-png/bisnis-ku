@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import {
   DEFAULT_STORE_SETTINGS,
   DEMO_EXPENSES,
@@ -110,6 +110,8 @@ export function AppProvider({ children }) {
   const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
   const [pendingSyncCount, setPendingSyncCount] = useState(() => getOfflineQueue().length);
   const [toast, setToast] = useState(null);
+  const isFetchingRef = useRef(false);
+  const fetchTimerRef = useRef(null);
 
   const showToast = (message, type = 'success') => {
     setToast({ id: Date.now(), message, type });
@@ -146,6 +148,8 @@ export function AppProvider({ children }) {
 
   const fetchCloudData = async () => {
     if (!supabase || !user || user.isDemo || !navigator.onLine) return;
+    if (isFetchingRef.current) return;
+    isFetchingRef.current = true;
     try {
       const [ingRes, prodRes, txRes, rstRes, expRes, tblRes, ordRes, vocRes, shfRes, mutRes, outRes, attRes, setRes] = await Promise.all([
         supabase.from('ingredients').select('*').order('updated_at', { ascending: false }),
@@ -200,7 +204,18 @@ export function AppProvider({ children }) {
       }
       if (attRes.data?.length) setAttendance(attRes.data.map((r) => ({ id: r.id, staffName: r.staff_name, outletId: r.outlet_id, outletName: r.outlet_name || '', clockIn: r.clock_in, clockOut: r.clock_out, isLate: Boolean(r.is_late) })));
       if (setRes.data) setStoreSettings({ id: 1, storeName: setRes.data.store_name, address: setRes.data.address, whatsapp: setRes.data.whatsapp, receiptFooter: setRes.data.receipt_footer, logoUrl: setRes.data.logo_url || '' });
-    } catch {}
+    } catch (err) {
+      console.warn('Sinkronisasi Supabase tertunda:', err?.message || err);
+    } finally {
+      isFetchingRef.current = false;
+    }
+  };
+
+  const scheduleCloudRefresh = () => {
+    if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
+    fetchTimerRef.current = setTimeout(() => {
+      fetchCloudData();
+    }, 800);
   };
 
   const syncNow = async () => {
@@ -227,20 +242,23 @@ export function AppProvider({ children }) {
     fetchCloudData();
     const channel = supabase
       .channel('kasirhpp-realtime-sync')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'ingredients' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'dining_tables' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'vouchers' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'cash_shifts' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_mutations' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'restocks' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'outlets' }, () => fetchCloudData())
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, () => fetchCloudData())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'ingredients' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'products' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'dining_tables' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'vouchers' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'cash_shifts' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'stock_mutations' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'restocks' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'expenses' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'outlets' }, () => scheduleCloudRefresh())
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'attendance' }, () => scheduleCloudRefresh())
       .subscribe();
-    return () => { supabase.removeChannel(channel); };
+    return () => {
+      if (fetchTimerRef.current) clearTimeout(fetchTimerRef.current);
+      supabase.removeChannel(channel);
+    };
   }, [user]);
 
   const persistRemote = async (table, payload, type = 'upsert', id = null) => {

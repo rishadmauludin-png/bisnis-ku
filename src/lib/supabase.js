@@ -43,8 +43,16 @@ export function enqueueOfflineAction(action) {
 
 export async function flushOfflineQueue() {
   if (!supabase || !navigator.onLine) return { synced: 0, remaining: getOfflineQueue().length };
-  const queue = getOfflineQueue();
-  if (queue.length === 0) return { synced: 0, remaining: 0 };
+  const rawQueue = getOfflineQueue();
+  if (rawQueue.length === 0) return { synced: 0, remaining: 0 };
+
+  // Deduplikasi antrean berdasarkan table + id agar tidak membanjiri server
+  const dedupMap = new Map();
+  for (const job of rawQueue) {
+    const key = `${job.type}:${job.table}:${job.id || job.payload?.id || Math.random()}`;
+    dedupMap.set(key, job);
+  }
+  const queue = Array.from(dedupMap.values());
 
   const failed = [];
   let synced = 0;
